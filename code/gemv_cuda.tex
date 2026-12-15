@@ -1,0 +1,8 @@
+__global__ void gemv(double* a, double*b, double* c, size_t m, size_t n) {
+  size_t i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i < m) {
+    double sum = 0.0;
+    for (int j = 0; j < n; j++)
+        sum += a[i * n + j] * b[j];
+    c[i] = sum;
+}}

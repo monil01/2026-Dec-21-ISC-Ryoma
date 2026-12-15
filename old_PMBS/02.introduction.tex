@@ -1,0 +1,31 @@
+\section{Introduction}
+\label{ch:intro}
+% 1st: Not only performance modeling, But also energy modeling is important.
+The growing heterogeneity of HPC programming models and hardware architectures has made automated performance modeling simultaneously more essential and more difficult to achieve. 
+At the same time, the power consumption of supercomputers and their associated operational costs have reached a critical level~\cite{IEA2024}. 
+Since this severe constraint is making energy consumption a new bottleneck to performance, it is necessary to consider automated modeling not only for performance but also for energy consumption.
+Traditional frameworks such as COMPASS~\cite{lee2015compass} and ASPEN~\cite{spafford2012aspen, mapredict:2022:monil} address modeling issues through the modular decoupling of application, machine, and analytical models. However, they require programming-model-specific compiler integration, which must be reimplemented for each new architecture. Large Language Models (LLMs) have emerged as a practical tool for automating code analysis in HPC~\cite{valero2025chathpc}, offering a potential path toward eliminating this burden --- but current models still produce coarse-grained and often inaccurate execution time estimates~\cite{chen2025reasoning}. 
+While custom LLMs trained for performance and energy prediction~\cite{nguyen2025llmperf, wang2025omniwise, karimi2026epic, abdollahi2026unified} can improve accuracy, they require large amounts of profiling data and must be retrained for each new architecture.
+% LLMs remain fundamentally limited in their ability to reason about runtime and energy behavior.
+
+% 2nd: Limitation of existing methods & research question
+% Although Large Language Models (LLMs) have shown promising capabilities in source code analysis, current models still produce coarse-grained and often inaccurate execution time estimates. 
+% Moreover, their response latency limits their applicability to time-sensitive workflows such as runtime scheduling. 
+% While custom LLMs trained for performance and energy prediction can improve accuracy, they require large amounts of profiling data and must be retrained for each new architecture.
+
+
+% 3rd: Agentic-AI workflow and contributions
+To overcome the limitations of compiler-based modeling and LLM-based approaches, we propose Energy-aware GenASPEN, an agentic AI workflow that combines LLM-based code understanding with hardware-aware analytical modeling without compiler-level integration. It consists of two flows: (i) code translation, which converts HPC source code into ASPEN application models, and (ii) energy modeling, in which an LLM coordinates application and machine models with analytical tools to generate predictions. 
+The resulting workflow supports integration into applications, runtime systems, and AI-driven pipelines.
+% Experts can correct translation errors, with corrections retained to reduce future intervention. Maybe you can insert "expert in the loop" somewhere, if the expert being in the loop is important. 
+
+% To overcome the limitations of compiler-based modelings and LLM-based approaches, we propose an agentic AI workflow that automatically translates HPC code into analytical models and predicts energy consumption by combining the strength of accurate analytical models with the flexibility of LLMs, without requiring compiler-level implementation effort.
+% LLMs handle code understanding and pattern recognition, while analytical models perform hardware-aware energy prediction. Assigning each task to the most suitable component enables accurate and efficient HPC energy modeling without compiler-level effort.
+% Energy-aware GenASPEN consists of two agentic flows: (i) code translation, which converts HPC source code into ASPEN application models using LLM-based pipelines, and (ii) energy modeling, in which an LLM coordinates application and machine models with analytical tools to generate predictions. Experts can correct translation errors when necessary, and these corrections are retained to reduce future intervention. The resulting workflow is fully automated and suitable for integration into applications, runtime systems, and broader AI-driven pipelines.
+The major contributions of this work are as follows:
+\begin{itemize} 
+    \item A collaborative agentic AI workflow with LLM agents and analytical tools for automated energy modeling.
+    % \item A collaborative agentic-AI ecosystem integrating LLMs and non-LLM tool with experts-in-the-loop for automatic energy modeling.
+    \item A lightweight power model based solely on ASPEN analytical model outputs, enabling power and energy prediction of target kernels.
+    \item An evaluation on representative HPC and AI workloads, including BLAS routines, deep learning, and stencil kernels.
+\end{itemize}

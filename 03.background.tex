@@ -1,0 +1,119 @@
+\section{Background}
+\label{ch:background}
+
+\begin{figure}[t]
+    % \scriptsize
+    \centering
+
+    % ----- (a) CUDA kernel -----
+    \begin{subfigure}{\linewidth}
+        \centering
+        \begin{lstlisting}[
+            style=mystyle,
+            language=C++,
+            basicstyle=\ttfamily\scriptsize
+        ]
+__global__ void stencil_1d(double* u, double* u_new, size_t n) {
+    size_t i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= 1 && i < n-1) {
+        u_new[i] = u[i]*u[i+1] + u[i]*u[i] + u[i]*u[i-1];
+}}\end{lstlisting}
+        \caption{CUDA kernel for 1D Stencil.}
+        \label{fig:stencil-cuda}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    % ----- (b) ASPEN model -----
+    \begin{subfigure}{\linewidth}
+        \centering
+        \begin{lstlisting}[
+            style=mystyle,
+            basicstyle=\ttfamily\scriptsize
+        ]
+model stencil_1d {
+    param sizeof_double = 8
+    param n = 10
+    data u as Array(n, sizeof_double)
+    data u_new as Array(n, sizeof_double)
+    kernel main {
+        execute [n-2] {
+            flops [5] as dp
+            loads [(3*sizeof_double)] from u as stencil_1d, vector
+            stores [(1*sizeof_double)] to u_new as vector
+}}}
+\end{lstlisting}
+        \caption{ASPEN application model for 1D Stencil.}
+        \label{fig:stencil-aspen}
+    \end{subfigure}
+
+    \caption{Example of an ASPEN application model for a CUDA kernel.}
+    \label{fig:stencil-example}
+\end{figure}
+
+\subsection{Abstract Scalable Performance Engineering Notation (ASPEN)}
+ASPEN~\cite{spafford2012aspen} is a performance modeling framework consisting of an abstract application model, a machine model, and analytical prediction tools. The programming-model-agnostic application model describes computational behavior using execution blocks, data transfers, FLOPs, and MOPs, while the machine model represents architectural characteristics such as cores, streaming multiprocessors, and cache sizes, including hierarchical heterogeneous systems. 
+Prediction tools traverse both models and apply analytical models to estimate runtime and other performance metrics. Figs.~\ref{fig:stencil-cuda} and~\ref{fig:stencil-aspen} show an example CUDA 3-point 1D stencil kernel and its ASPEN representation.
+
+\subsection{GenASPEN}
+\label{sec:GenASPEN}
+GenASPEN~\cite{monil2026genaspen} extends ASPEN with LLMs and agentic AI to automate the modeling workflow. It consists of a code translation agent that converts CUDA or HIP kernels into ASPEN application models using either a fine-tuned Code Llama model or a context-aware chain-of-thought (CA-CoT) pipeline with GPT-OSS models, and a performance modeling agent that combines the generated application model with architecture-specific machine and analytical models to predict metrics such as runtime. Through a unified API, GenASPEN accepts kernel code and natural-language performance queries and automatically selects the required machine models and prediction tools, reducing the manual effort of conventional ASPEN workflows while preserving their extensibility. Its runtime model estimates kernel execution with memory costs modeled according to annotated access patterns and empirically calibrated pattern-specific factors.
+
+% \subsection{Abstract Scalable Performance Engineering Notation (ASPEN)}
+% ASPEN~\cite{spafford2012aspen} is a performance modeling framework that consists of an abstract application model, a machine model, and performance prediction tools. The application model is programming model–agnostic and describes computational behavior using execution blocks, data transfers, floating-point operations (FLOPs), and memory operations (MOPs). Examples of a CUDA 3-point 1D stencil kernel and its ASPEN representation are shown in Figs.~\ref{fig:stencil-cuda} and~\ref{fig:stencil-aspen}. The machine model captures architectural features such as the number of cores, streaming multiprocessors, and cache sizes, and can represent heterogeneous systems hierarchically. ASPEN prediction tools traverse both models and apply analytical performance models to estimate runtime and other metrics. By modularizing application characteristics and hardware resources, ASPEN provides a flexible framework that can be readily extended to new applications, architectures, and analytical models.
+
+% \subsection{GenASPEN}
+% \label{sec:GenASPEN}
+% GenASPEN~\cite{monil2026genaspen} extends ASPEN by leveraging large language models (LLMs) and agentic AI to automate performance modeling. It consists of two main components: a code translation agent and a performance modeling agent. The code translation agent converts CUDA or HIP kernels into ASPEN application models using either a fine-tuned Code Llama model or a context-aware chain-of-thought (CA-CoT) pipeline with GPT-OSS. The performance modeling agent then combines the generated application model with architecture-specific ASPEN machine models and analytical models to predict performance metrics, including runtime. 
+
+% Through a unified API, GenASPEN accepts kernel code and natural-language performance queries, automatically selecting the appropriate prediction tools and machine models. This approach eliminates much of the manual effort required in traditional ASPEN workflows while preserving the extensibility of the ASPEN modeling framework.
+
+% Regarding GenASPEN's analytical model, kernel execution time is modeled as the maximum of compute-bound and memory-bound execution: 
+% \begin{equation} T_{\mathrm{exec}} = \max \left( T_{\mathrm{compute}}, T_{\mathrm{memory}} \right) \end{equation}
+% The compute time is estimated as 
+% \begin{equation} T_{\mathrm{compute}} = N \cdot \frac{F_{\mathrm{ops}}} {P\_{{\rm FLOPS}_a}} \cdot \lambda  \end{equation} 
+% where $N$ is the number of iterations, $F_{\mathrm{ops}}$ is the operation count, $P_{{\rm FLOPS}_a}$ is the peak FLOPS of architecture $a$, and $\lambda$ is an empirical calibration factor. Memory time depends on the access pattern: 
+% \begin{equation} T_{\mathrm{pattern}} = (L+S)\cdot N \cdot \frac{\mathrm{sizeof}(\mathrm{data\_type})} {BW_a} \cdot \lambda_{\mathrm{pattern}} \end{equation} 
+% where $L$ and $S$ denote the total number of load and store operations, respectively, and $BW_a$ is the memory bandwidth of architecture $a$. 
+% The pattern-specific factor $\lambda_{\mathrm{pattern}}$ captures hardware effects for access patterns such as strided, matrix-vector, matrix-matrix, and stencil (1D/2D/3D). These factors are obtained empirically by comparing analytical predictions with measured runtimes. For most patterns, $\lambda_{\mathrm{pattern}}$ is fitted using linear regression over multiple benchmark configurations, while strided accesses use average correction factors derived from measurements. 
+% Each load/store operation is annotated with an access descriptor, allowing the model to estimate memory traffic and transaction costs independently for different access patterns within the same kernel.
+
+\subsection{JLIR}
+JLIR is an MLIR-inspired intermediate representation (IR) framework for the analysis, optimization, and transformation of Julia programs. It is available as a Julia package and can be installed using \texttt{Pkg.add("JLIR")}. JLIR constructs an IR in static single assignment (SSA) form from the abstract syntax tree (AST) of Julia code using \texttt{parse\_function}. It supports loop fusion, loop unrolling, operation count estimation, and automatic generation of JACC code for CPUs and GPUs. The transformed IR can be converted back into a Julia AST using \texttt{lower\_module}.
+
+Unlike LLVM IR, which represents loops and array accesses through conditional branches and pointer arithmetic, JLIR explicitly preserves loop nests, iteration bounds, and array indices. This simplifies parallelism detection, computational cost estimation, and memory access analysis for HPC applications. Unlike MLIR, JLIR supports IR construction and transformation without requiring concrete types. Its Julia-native implementation also facilitates the development of custom analysis and optimization passes without C++. 
+% The original study reports an IR construction time of 25~$\mu$s for two kernels after warm-up and a complete transformation time, including JACC code generation, of less than 1.5~ms for the evaluated benchmarks.
+
+%-----------------------------------
+% JLIR is an MLIR-inspired intermediate representation (IR) framework designed for the analysis, optimization, and transformation of Julia programs. JLIR is distributed as a Julia package and can be installed using `Pkg.add("JLIR")`. It takes Julia source code as input and constructs an IR in static single assignment (SSA) form from its abstract syntax tree (AST) using the `parse\_function` function. JLIR represents arithmetic operations, control flow, functions, loops, and memory accesses using dedicated operations and data structures. Various analyses and optimizations can be applied to the resulting IR, including loop fusion, loop unrolling, and estimation of computational costs and memory accesses. JLIR also provides a mechanism to identify parallelizable loops and reduction operations and automatically generate JACC code for execution on CPUs and GPUs. After analysis and optimization, the IR can be converted back into a Julia AST using the `lower_module` function.
+
+% A key advantage of JLIR is its ability to analyze and optimize programs while preserving their high-level structure before they are lowered to low-level instructions. For example, in LLVM IR, loops are represented as sequences of instructions with conditional branches, while array accesses are represented as memory address calculations and load/store instructions. Consequently, additional analyses are required to recover the original loop structures and array access patterns. In contrast, JLIR explicitly represents loop nests, iteration bounds, array indices, and operations within loops, making it easier to implement analyses and optimizations relevant to HPC applications, such as parallelism detection, operation count estimation, and memory access analysis. Unlike MLIR, JLIR allows IR construction and transformation before concrete types are determined. Furthermore, because JLIR is implemented entirely in Julia, researchers can extend it with custom analyses and optimization passes without writing C++ code. JLIR also introduces low transformation overhead: the original study reports an IR construction time of 25 µs for two kernels in a warmed-up environment and a complete transformation time, including JACC code generation, of less than 1.5 ms for all evaluated benchmarks.
+%-----------------------------------
+
+
+
+
+
+
+
+
+
+
+
+%-----------------------------------
+% Abstract Scalable Performance Engineering Notation (ASPEN)~\cite{spafford2012aspen} is a performance modeling framework consisting of an abstract application model, a machine model, and analytical prediction tools. The programming-model-agnostic application model describes computational behavior using execution blocks, data transfers, FLOPs, and MOPs, while the machine model represents architectural characteristics.
+% Prediction tools traverse both models and apply analytical models to estimate runtime and other performance metrics. Figs.~\ref{fig:stencil-cuda} and~\ref{fig:stencil-aspen} show an example CUDA 3-point 1D stencil kernel and its ASPEN representation.
+
+% GenASPEN~\cite{monil2026genaspen} extends ASPEN with LLMs and agentic AI to automate the modeling workflow. It consists of a code translation agent that converts CUDA or HIP kernels into ASPEN application models using either a fine-tuned Code Llama model or a context-aware chain-of-thought (CA-CoT) pipeline with GPT-OSS models, and a performance modeling agent that combines the generated application model with architecture-specific machine and analytical models to predict metrics such as runtime. Through a unified API, GenASPEN accepts kernel code and natural-language performance queries and automatically selects the required machine models and prediction tools, reducing the manual effort of conventional ASPEN workflows while preserving their extensibility. Its runtime model estimates kernel execution with memory costs modeled according to annotated access patterns and empirically calibrated pattern-specific factors.
+
+
+%-------------------------------
+% ASPEN~\cite{spafford2012aspen} is a performance modeling framework composed of an abstract application model, a machine model, and performance prediction tools. The application model captures computational behavior in terms of execution blocks, data transfers, FLOPs, and MOPs, while the machine model describes architectural features such as cores, streaming multiprocessors, and cache sizes. Examples of a CUDA 3-point 1D stencil kernel and its ASPEN model are shown in Figs.~\ref{fig:stencil-cuda} and~\ref{fig:stencil-aspen}. Using analytical models, ASPEN combines application and machine descriptions to predict runtime and other performance metrics, while remaining extensible to new applications and architectures.
+%------------------------
+
+% ASPEN~\cite{spafford2012aspen} is a performance modeling framework that splits the modeling problem into three components: (i) an abstract application model, (ii) a machine model (both expressed in a formal ASPEN domain-specific language), and (iii) ASPEN performance prediction tools. The abstract application model is programming model–agnostic and captures key performance characteristics of an application in accordance with ASPEN’s semantics. Specifically, it describes computational behavior in terms of execution blocks, data transfers, floatingpoint operations (FLOPs), memory operations (MOPs), and more. Examples of a CUDA 3-point 1D stencil kernel and its corresponding ASPEN application model are shown in Figs.~\ref{fig:stencil-cuda} and~\ref{fig:stencil-aspen}. The abstract machine model in turn, represents architectural details such as the number of cores, streaming multiprocessors, and cache sizes. Machine models can also be hierarchical, enabling the description of nodes with heterogeneous processors.
+
+% Furthermore, ASPEN supports the creation of prediction tools that traverse both application and machine models to apply analytical models for performance estimation. The analytical models are used to describe and predict kernel performance. The ASPEN tool modularizes the application and hardware components, including the FLOPs, MOPs, processing elements information, memory subsystem, and communication infrastructure, to use a formula to predict runtime and other metrics. This modularity allows each component to be easily extended to new applications, devices, and analytical models.
+
+%---------------------------------
+% To evaluate GenASPEN's automated performance modeling capability, we focus on GPU runtime prediction. We extend ASPEN with new memory-access descriptors and introduce empirically calibrated correction factors to bridge the gap between theoretical performance and observed hardware behavior. 

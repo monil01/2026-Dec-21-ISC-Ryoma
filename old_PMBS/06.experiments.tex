@@ -1,0 +1,199 @@
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/06/kernel_metrics_heatmap.pdf}
+    \caption{Correlation coefficients between GPU performance counter events and average power consumption for each benchmark. The counter values  are normalized by execution time in this analysis.}
+    \label{fig:event_correlation}
+    \vspace{-.15in}
+\end{figure*}
+
+\section{Experiments}
+\label{ch}
+Since GenASPEN's runtime prediction accuracy was validated in~\cite{monil2026genaspen}, we focus on extending and evaluating power and energy prediction. The experiments consist of three stages: identifying source-derivable features correlated with GPU power, training the power model, and evaluating energy prediction accuracy.
+
+
+
+
+\subsection{Correlation Analysis}
+To identify suitable features for power prediction, we measured 33 GPU performance counter events covering memory traffic, cache behavior, compute and instruction activity, warp stalls, and utilization. GPU counters were collected using LIKWID~\cite{likwid, treibig2010likwid}, while power was sampled through sysfs every 50~ms on an idle CPU core. The sampling overhead was  less than 1~W in all cases.
+
+Based on many previous studies~\cite{alavani2023program, alnori2024agnostic, song2013simplified}, we used the Pearson correlation method for our correlation analysis between power and performance counters. As a result, we selected four representative features: the number of warps, FP64 FLOPs, global loads, and global stores, as shown in Fig.~\ref{fig:event_correlation}. These features are both strongly correlated with power and derivable from source code through ASPEN, eliminating the need for performance counter measurements during prediction. BLAS-1, deep learning, and stencil kernels showed correlations close to 100\%, while BLAS-2 and BLAS-3 remained above 74\% in the worst case. 
+Their lower correlations can be attributed to increased effects of the memory hierarchy and data reuse at higher BLAS levels, rather than simple scaling with operation and warp counts.
+% Their lower correlations can be attributed to increased data reuse through the cache at higher BLAS levels, which makes warp stalls, FP64 utilization, and actual global memory traffic more complex due to cache hits and misses.
+
+% \section{Experiments}
+% \label{ch:experiments}
+% % add some explanation
+% \subsection{Correlation Analysis}
+% Since GenASPEN's runtime prediction accuracy is already verified in the previous study~\cite{monil2026genaspen}, we handled power and energy prediction parts in this study. To make power prediction model, we started with measuring power consumption and performance counter values, and selected high-correlated counter events with power consumption by Pearson correlation method. We measured in total 33 GPU counter events, such as memory traffic, cache behavior, compute/instruction activity, and warp stalls/utilization. We used LIKWID~\cite{likwid} to measure GPU performance counters, and sysfs for power monitoring which ran on an idle CPU core with a 50-ms interval (the default and minimum sampling period). The power overhead of the CPU-side power sampling was approximately 1~W in all cases, which is sufficiently small.
+% As a result, we selected four features: the number of warps, FP64 computation (FLOPs), global loads and stores, and the correlations are shown in Fig.~\ref{fig:event_correlation}.
+% We selected these 4 events because these are very fundamental and static features which captures application's behavior, and importantly, these values can be comprehensively obtained from source code information by ASPEN's analytical models. If the power model can get a robust prediction using only the four features as inputs, we don't need additional measurements or data collection except for ASPEN tools invocation. 
+% In this heatmap, blas-1, deep learning, and stencil kernels demonstrated almost 100\% correlation. While blas-2 and -3 kernels showed relatively lower values, it's still over 74\% correlation in the worst case. This can be attributed to increased data reuse through the cache at higher BLAS levels, which makes warp stalls, FP64 utilization, and actual global memory traffic more complex due to cache hits and misses.
+
+
+
+
+%---------------------------------
+% \begin{table*}[t]
+%   \centering
+%   \scriptsize
+%   \caption{Correlation coefficients between GPU performance counter events and benchmark average power consumption.}
+%   \label{tab:event_correlation}
+%   \setlength{\tabcolsep}{3pt}
+%   \resizebox{\textwidth}{!}{%
+%   \begin{tabular}{l@{\hskip 2mm}|@{\hskip 2mm}*{17}{c}}
+%     \toprule
+%     Event
+%       & axpy & copy & dot
+%       & gemv & syr & trmv
+%       & gemm & symm & trmm
+%       & softmax & gelu & relu
+%       & stencil\_1d & stencil\_2d & stencil\_3d & laplace \\
+%     \midrule
+%     SM\_WARPS\_LAUNCHED\_SUM
+%       & 1.00 & 1.00 & 1.00
+%       & 0.77 & 0.84 & 0.86
+%       & 0.78 & 0.81 & 0.79
+%       & 1.00 & 1.00 & 1.00
+%       & 1.00 & 0.97 & 0.92 & 0.97 \\
+%     SM\_INST\_EXECUTED\_PIPE\_FP64\_SUM
+%       & 1.00 & -- & 1.00
+%       & 1.00 & 0.97 & 1.00
+%       & 0.74 & 0.86 & 0.76
+%       & 1.00 & 1.00 & 1.00
+%       & 1.00 & 0.97 & 0.93 & 0.97 \\
+%     SM\_SASS\_DATA\_BYTES\_MEM\_GLOBAL\_OP\_LD\_SUM
+%       & 1.00 & 1.00 & 1.00
+%       & 1.00 & 0.97 & 1.00
+%       & 0.74 & 0.86 & 0.76
+%       & 1.00 & 1.00 & 1.00
+%       & 1.00 & 0.97 & 0.94 & 0.97 \\
+%     SM\_SASS\_DATA\_BYTES\_MEM\_GLOBAL\_OP\_ST\_SUM
+%       & 1.00 & 1.00 & 1.00
+%       & 0.77 & 0.97 & 0.86
+%       & 0.78 & 0.81 & 0.79
+%       & 1.00 & 1.00 & 1.00
+%       & 1.00 & 0.97 & 0.92 & 0.97 \\
+%     \bottomrule
+%   \end{tabular}%
+%   }
+% \end{table*}
+%---------------------------------
+
+
+
+% \subsection{Training Power Prediction Model}
+% Using the four selected features, we trained ridge regression models. For each kernel, power and execution time were measured at 7--8 problem sizes. FLOPs, loads, and stores were obtained from ASPEN tools, while the number of warps was extracted from the ASPEN application model; all values were verified against theoretical counts derived from the source code. The four features were normalized by measured execution time before training.
+
+% Rather than training a model for each kernel, samples were grouped by memory-access pattern and one model was trained per group. Leave-one-out cross-validation (LOOCV) was used for training. In LOOCV, one sample is used for validation and all remaining samples are used for training, and this process is repeated for every sample. The resulting regression coefficients were embedded in the ASPEN machine model. During Energy-aware GenASPEN inference, these coefficients are directly applied according to the target access pattern, avoiding invocation of the trained regression model.
+
+% \subsection{Training power prediction model}
+% Based on the previous result, we built power prediction models using only the four static features obtained from the ASPEN analytical models. We used ridge regression, a linear regression method with L2 regularization, to reduce overfitting with a limited number of training samples.
+% For each kernel, we measured power consumption and execution time for 7--8 different problem sizes. The four input features were obtained from the ASPEN models. The FLOP, load, and store counts were obtained from the ASPEN tools, while the warp information was obtained directly from the ASPEN application model. We confirmed that all four feature values matched the theoretical values calculated from the source code. For model training, each feature was normalized by the measured execution time.
+
+% Instead of training a separate model for each kernel, we grouped the training samples according to their memory access patterns and trained one ridge regression model for each access pattern. For each group, leave-one-out cross-validation (LOOCV) was used to select the regularization parameter. In LOOCV, one sample is used for validation and all remaining samples are used for training, and this process is repeated for every sample. The regression coefficients obtained with the selected parameter were then extracted and stored in the machine model.
+% During prediction in the Energy-aware GenASPEN's workflow, the coefficients corresponding to the target access pattern are directly used to estimate power consumption without invoking the trained regression model.
+
+
+
+\begin{table}[t]
+    \centering
+    \scriptsize
+    \caption{Energy prediction accuracy for each kernel. Measured energy, predicted energy, and RMSE are shown for a representative problem size (i.e., the second of the three evaluated sizes for each benchmark in Table~\ref{tab:benchmarks}), while MAPE and $R^2$ are computed over all three problem sizes for each kernel.}
+    \label{tab:energy_prediction}
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{lccccc}
+        \toprule
+        Kernel
+        & \makecell{Measured \\ Energy (J)}
+        & \makecell{Predicted \\ Energy (J)}
+        & RMSE (J)
+        & MAPE (\%)
+        & $R^2$ \\
+        \midrule
+        axpy    & 3.42 & 3.32 & 0.0974 & 3.94  & 0.996 \\
+        copy    & 2.07 & 2.23 & 0.154  & 7.70  & 0.987 \\
+        dot     & 3.17 & 3.32 & 0.153  & 3.84  & 0.998 \\
+        \midrule
+        gemv    & 8.72 & 9.09 & 0.372  & 4.39  & 0.992 \\
+        syr     & 54.8 & 51.5 & 3.23   & 2.68  & 0.997 \\
+        trmv    & 4.58 & 4.85 & 0.269  & 4.27  & 0.999 \\
+        \midrule
+        gemm    & 516  & 523  & 7.29   & 4.69  & 0.979 \\
+        symm    & 257  & 260  & 3.06   & 3.08  & 0.993 \\
+        trmm    & 539  & 523  & 16.1   & 6.43  & 0.961 \\
+        \midrule
+        softmax & 2.66 & 2.32 & 0.342  & 13.4  & 0.963 \\
+        gelu    & 2.58 & 2.62 & 0.0378 & 0.773 & 1.000 \\
+        relu    & 2.34 & 2.23 & 0.108  & 4.78  & 0.995 \\
+        \midrule
+        stencil\_1d & 2.65 & 2.67 & 0.0220  & 1.04  & 1.000 \\
+        stencil\_2d & 11.8 & 10.8 & 1.02    & 4.66  & 0.997 \\
+        stencil\_3d & 15.9 & 15.9 & 0.00702 & 0.869 & 1.000 \\
+        laplace     & 8.50 & 7.77 & 0.728   & 4.46  & 0.997 \\
+        \midrule
+        \textbf{Overall}
+        & \textbf{-}
+        & \textbf{-}
+        & \textbf{4.58}
+        & \textbf{4.44}
+        & \textbf{0.983} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\begin{figure}[tb]
+    \centering
+    % \includegraphics[width=0.8\linewidth]{figures/06/prediction_accuracy.pdf}
+    \includegraphics[width=0.8\linewidth]{figures/06/kernel_ratio_bar.pdf}
+    \caption{Energy tool's prediction accuracy. For each benchmark, three problem sizes shown in Table~\ref{tab:benchmarks} were evaluated. The bars represent the median, and the upper and lower ends of the error bars indicate the maximum and minimum values, respectively.}
+    \label{fig:prediction_accuracy}
+\end{figure}
+
+
+\subsection{Energy Prediction}
+We evaluated the energy prediction accuracy after power-model training and embedding the learned power-model coefficients into the ASPEN machine model. Table~\ref{tab:energy_prediction} summarizes energy prediction accuracy across all kernels. For the representative problem size, the overall RMSE was 4.58~J, while the overall MAPE and $R^2$ were 4.44\% and 0.983, respectively, demonstrating close agreement between predicted and measured energy. 
+Despite differences in hardware, workloads, and energy scope, this 4.44\% MAPE is comparable to the 6.3--9.1\% and 8.9\% errors reported in prior GPU energy models~\cite{alnori2024agnostic,song2013simplified}, respectively.
+Fig.~\ref{fig:prediction_accuracy} compares runtime, power, and energy predictions as ratios to measured values, where 1.00 represents perfect prediction. Each bar represents the median, with error bars indicating the minimum and maximum across problem sizes. Consistent with Fig.~\ref{fig:event_correlation}, BLAS-1, deep learning, and stencil kernels show relatively stable accuracy, whereas BLAS-2 and BLAS-3 exhibit larger variations.
+For BLAS-2, runtime predictions vary more than power predictions because kernels such as gemv, syr, and trmv exhibit substantially different dense, triangular, and read--modify--write access patterns. Therefore, an access-pattern-based calibration for BLAS-2 runtime prediction may not capture all BLAS-2 behaviors. In contrast, BLAS-3 runtime predictions are stable, while power predictions vary more because the current model uses only warps, loads, stores, and FLOPs and does not explicitly capture dynamic memory-hierarchy effects such as cache reuse and hit rates. Incorporating performance counter features such as L2 cache hit rate, memory throughput, or achieved occupancy may further improve BLAS-3 power prediction.
+
+The energy tool computes energy as $E = T \times P$ using the runtime and power predictions. Their errors often partially compensate: overpredicted runtime reduces the runtime-normalized features and therefore predicted power, while underpredicted runtime has the opposite effect. Consequently, energy predictions generally remain closer to the measured values. Softmax is an exception because both runtime and power are underpredicted (under investigation), causing their errors to accumulate rather than cancel.
+
+% \subsection{Energy Prediction}
+% Incorporating power predictive parameters into machine models, we experimented runtime, power and enery tool's prediction accuracy. 
+% Table~\ref{tab:energy_prediction} demonstrates the energy prediction accuracy across each kernels. 
+% RMSE measures the absolute magnitude of the prediction error in joules. For the medium problem size, the overall RMSE across all kernels was 4.58~J, indicating that the predicted energy values were generally close to the measured values in absolute terms.
+% MAPE measures the average prediction error relative to the measured energy. The overall MAPE was 4.44\%.
+% $R^2$ measures how well the predictions reproduce the variation in the measured energy values. The overall $R^2$ was 0.983, indicating a strong agreement between the predicted and measured energy values.
+
+% Next, Fig.~\ref{fig:prediction_accuracy} shows the prediction accuracy for runtime, power, and energy. The vertical axis represents the ratio of the predicted value to the measured value, where a value closer to 1.00 indicates higher prediction accuracy. Each bar shows the median, and the upper and lower ends of the error bars show the maximum and minimum values, respectively.
+% Consistent with the results in Fig.~\ref{fig:event_correlation}, the prediction accuracy for BLAS-1, deep learning, and stencil kernels remains relatively stable across different problem sizes. In contrast, BLAS-2 and BLAS-3 kernels show larger variations in prediction accuracy when the problem size changes.
+% For BLAS-2 kernels, runtime prediction is less stable than power prediction. This may be attributed to the diversity of memory-access patterns within the group: gemv performs regular dense matrix--vector accesses, syr performs a symmetric rank-1 update with triangular read--modify--write accesses, and trmv operates on a triangular matrix with nonuniform accesses. A single access-pattern-based $\lambda$ correction mentioned in Section~\ref{sec:GenASPEN} may therefore be insufficient to capture all BLAS-2 kernels. 
+% In contrast, BLAS-3 runtime predictions are highly accurate and stable, whereas power predictions show larger variations. The current power model uses only runtime-normalized counts of warps, loads, stores, and FLOPs, which do not explicitly capture dynamic memory-hierarchy behavior such as cache reuse and cache hit rates. Future work could therefore incorporate dynamic hardware-counter features, such as L2 cache hit rate, memory throughput, or achieved occupancy, to improve power prediction for BLAS-3 kernels.
+
+% For energy prediction, the energy tool added to ASPEN technically calculates energy by calling the runtime and power tools and multiplying their predictions. Interestingly, the errors in runtime and power prediction often compensate for each other. When runtime is overpredicted, the runtime-normalized input features used by the power model become smaller, which tends to reduce the predicted power. Conversely, when runtime is underpredicted, the predicted power tends to increase. Since energy is calculated as $E = T \times P$, these opposite errors can partially cancel each other. As a result, the energy prediction tends to remain closer to 1.00. However, for softmax, both runtime and power are underpredicted beyond this compensation effect. In such cases, the energy prediction is further underestimated because both errors contribute in the same direction.
+
+
+
+
+%The vertical axis shows the ratio of the predicted values to the measured values, with values closer to 1.00 indicating higher prediction accuracy. 
+
+
+
+
+% The calculation formulas for each evaluation metric are as follows:
+% \[
+% \mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(\hat{E}_i-E_i\right)^2}
+% \]
+
+% \[
+% \mathrm{MAPE}=\frac{100}{N}\sum_{i=1}^{N}\left|\frac{\hat{E}_i-E_i}{E_i}\right|
+% \]
+
+% \[
+% R^2=1-\frac{\sum_{i=1}^{N}\left(E_i-\hat{E}_i\right)^2}{\sum_{i=1}^{N}\left(E_i-\bar{E}\right)^2}
+% \]
+
+%----------------------
+% Although LOOCV has a higher training cost than other cross-validation methods, the number of training samples is small. Therefore, we selected LOOCV to prioritize prediction accuracy.

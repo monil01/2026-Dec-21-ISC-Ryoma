@@ -1,0 +1,9 @@
+\begin{abstract}
+% The increasing heterogeneity and energy demands of HPC systems make automated energy modeling increasingly important, while existing compiler-based and LLM-based approaches suffer from high implementation costs or limited prediction accuracy.
+We propose Energy-aware GenASPEN, an agentic AI framework that combines the flexibility of Large Language Models (LLMs) with the accuracy of analytical modeling to automatically predict the energy consumption of GPU kernels from source code.
+The framework uses LLM-based agents to translate target code into ASPEN application models and to coordinate application and machine models with analytical prediction tools, eliminating the need for programming-model-specific compiler integration.
+Runtime is estimated by GenASPEN, while power is predicted from ASPEN-derived metrics using ridge regression, and energy is calculated from both predictions.
+We evaluate Energy-aware GenASPEN on 16 GPU kernels spanning BLAS routines, deep learning, and stencil kernels.
+The framework achieves an overall energy-prediction MAPE of 4.44\%, demonstrating that agentic AI and analytical modeling can provide accurate and automated energy prediction across diverse HPC workloads with minimal architecture-specific implementation effort.
+
+\end{abstract}

@@ -1,0 +1,77 @@
+
+% Add your packages here
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{subcaption} % for subfigures
+\usepackage{xcolor}
+\usepackage{svg}
+\usepackage[inline]{enumitem}
+\usepackage{dcolumn}
+%\usepackage{subfig}
+\usepackage{mdframed}
+\usepackage{rotating}
+\usepackage{makecell}
+\usepackage{tabularx}
+\usepackage{verbatim}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{lmodern}
+
+\usepackage{hyperref}
+
+
+\definecolor{color1}{RGB}{0,128,128}    % teal
+\definecolor{color2}{RGB}{153,0,51}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    % basicstyle=\ttfamily\footnotesize,
+    basicstyle=\ttfamily\small,
+    columns=fullflexible,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+% Load the todonotes package.
+% colorinlistoftodos: highlights todos in the list of todos
+% textsize=scriptsize: sets a smaller text size inside the todo boxes
+\usepackage[colorinlistoftodos,textsize=scriptsize]{todonotes}
+
+% Define macros for different types of notes
+\newcommand{\Comment}[1]{\todo[color=blue!20,inline]{#1}}
+\newcommand{\Question}[1]{\todo[color=green!20,inline]{\textbf{Question:} #1}}
+\newcommand{\Fix}[1]{\todo[color=red!20,inline]{\textbf{Fix:} #1}}
+
+\newcommand{\jv}[1]{\Comment{\textbf{JV:} #1}}
+\newcommand{\jvi}[1]{\textcolor{red}{JV: #1}}
+
+
+\usepackage{circledsteps}
+\pgfkeys{/csteps/inner color=black}
+\pgfkeys{/csteps/outer color=black}
+\pgfkeys{/csteps/fill color=white}

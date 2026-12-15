@@ -1,0 +1,53 @@
+%C++
+\newcommand{\CC}{C\texttt{++}}
+
+\usepackage{xspace}
+\newcommand{\chpc}{ChatHPC\xspace}
+\newcommand{\codellama}{Code Llama\xspace}
+\newcommand{\llama}{Llama\xspace}
+\usepackage{tabularx}
+\usepackage{hyperref}
+
+\setlength{\textfloatsep}{6pt}
+
+%Julia code
+\lstdefinelanguage{Julia}%
+  {morekeywords={abstract,break,case,catch,const,continue,do,else,elseif,end,export,false,for,function,immutable,import,importall,if,in,macro,module,otherwise,quote,return,switch,true,try,type,typealias,using,while, begin, @inbounds, nothing},%
+   sensitive=true,%
+   morecomment=[l]\#,%
+   morecomment=[n]{\#=}{=\#},%
+   morestring=[s]{"}{"},%
+   morestring=[m]{'}{'},%
+}[keywords,comments,strings]%
+
+\lstset{%
+    language         = Julia,
+    basicstyle       = \ttfamily\footnotesize,
+    keywordstyle     = \bfseries\color{blue},
+    stringstyle      = \color{magenta},
+    commentstyle     = \color{brown},
+    showstringspaces = false,
+    frame            = single,
+}
+
+% \lstset{
+% language=C,
+% basicstyle=\small\sffamily,
+% numbers=left,
+% numberstyle=\tiny,
+% frame=tb,
+% columns=fullflexible,
+% showstringspaces=false
+% }
+
+
+
+%\settopmatter{printfolios=false}
+%\setcopyright{none} 
+%\settopmatter{printacmref=false} % Removes citation information below abstract
+%\renewcommand\footnotetextcopyrightpermission[1]{} % removes footnote with conference information in first column
+%\pagestyle{plain} % removes running headers
+
+%\settopmatter{printacmref=false} % removes citation block
+%\renewcommand\footnotetextcopyrightpermission[1]{} % removes copyright
+%\pagestyle{plain} % removes running headers

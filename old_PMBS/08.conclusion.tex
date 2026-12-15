@@ -1,0 +1,14 @@
+\section{Conclusion and Future Work}
+\label{ch:conclusion}
+
+We presented Energy-aware GenASPEN, an agentic AI framework that extends GenASPEN with automated power and energy prediction. The framework translates GPU source code into an ASPEN application model, combines it with an architecture-specific machine model containing pre-trained ridge regression coefficients, and automatically invokes the required analytical tools to predict runtime, power, and energy. Evaluation on 16 diverse GPU kernels achieved an overall energy-prediction MAPE of 4.44\%, demonstrating accurate prediction across the evaluated workloads.
+Future work will extend Energy-aware GenASPEN to more complex real-world applications and additional GPU programming models such as HIP. We will also investigate more advanced power models and hybrid approaches that combine ASPEN-derived static features with dynamic hardware information to improve prediction accuracy for workloads with complex runtime behavior.
+
+
+% \section{Conclusion and Future Work}
+% \label{ch:conclusion}
+% In this study, we evaluated the energy prediction accuracy of Energy-aware GenASPEN. Energy-aware GenASPEN uses an AI agent to automatically convert a target GPU code into an ASPEN application model and combine it with a machine model for the target architecture. The machine model contains ridge regression coefficients obtained from a pre-trained power model. The AI agent then automatically selects and executes the required prediction tools.
+% Runtime is estimated using the conventional GenASPEN workflow. Average power is predicted using the number of FLOPs, loads, stores, and runtime estimated by ASPEN, together with the number of warps obtained directly from the application model. These features are used with the ridge regression coefficients embedded in the machine model. Finally, energy consumption is calculated by multiplying the predicted runtime by the predicted average power.
+% We presented an overview of this workflow and evaluated its energy prediction accuracy using 16 diverse GPU kernels. Especially, the overall MAPE was 4.44\%, demonstrating that Energy-aware GenASPEN provides consistently high prediction accuracy across all evaluated kernels.
+
+% Future work will focus on extending Energy-aware GenASPEN to sparse matrix kernels and more complex, real-world applications. We will also investigate power models beyond ridge regression to improve power prediction for such applications. In addition, we plan to explore a hybrid approach that combines the static features predicted by ASPEN with more dynamic features to further refine energy prediction. Support for other GPU programming models, such as HIP, will also be explored to extend Energy-aware GenASPEN to heterogeneous GPU architectures.

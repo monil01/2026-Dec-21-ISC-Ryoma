@@ -1,0 +1,113 @@
+\section{Experimental Setup}
+\label{ch:experimental_setup}
+\textbf{\textit{Hardware Used in This Research: }}
+We evaluated Energy-aware GenASPEN on a single NVIDIA GH200 Grace Hopper Superchip~\cite{gh200}, whose specifications are summarized in Table~\ref{tab:gh200_spec}. The GH200 integrates a 72-core Grace CPU and a Hopper GPU through NVLink-C2C, providing a tightly coupled platform for HPC and AI workloads. 
+All prediction-accuracy experiments target the Hopper GPU.
+% In this study, we used the NVIDIA GH200 Grace Hopper Superchip~\cite{gh200}, and its specification is shown in~\ref{tab:gh200_spec}. The GH200 combines a 72-core Grace CPU and a Hopper GPU using the NVLink-C2C interconnect. The Grace CPU is based on the Arm v9-A architecture and provides up to 3.46 TFLOP/s of double-precision performance, while the Hopper GPU offers 132 SMs, 66.9 TFLOP/s of double-precision performance, and 96 GB of HBM3 memory with 4.02 TB/s bandwidth. This tightly coupled architecture enables high-bandwidth communication between the CPU and GPU, making GH200 well suited for HPC and AI applications. We basically evaluated Energy-aware GenASPEN's prediction accuracy on a single Hopper GPU.
+
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  % \tiny
+  \caption{Specifications of NVIDIA GH200~\cite{gh200}.}
+  \label{tab:gh200_spec}
+  \begin{tabularx}{\columnwidth}{l@{\hskip 3mm}|@{\hskip 3mm}X}
+    \toprule
+    Item & Description \\
+    \midrule
+    CPU FP64 Performance       & 3.46 TFLOPS \\
+    Number of CPU Cores        & 72 Arm Neoverse V2 cores \\
+    CPU Frequency              & 3.1 GHz (base), 3.0 GHz (all-core SIMD) \\
+    CPU Cache                  & L1d/i: 64 KB each, L2: 1 MB, L3 (shared): 114 MB \\
+    \midrule
+    GPU FP64 Performance
+      & \multirow{2}{*}{66.9 TFLOPS} \\
+    (Tensor)
+      & \\
+    GPU FP64 Performance
+      & \multirow{2}{*}{33.5 TFLOPS} \\
+    (non-Tensor)
+      & \\
+    Number of GPU SMs          & 132 SMs (64 FP64 cores per SM) \\
+    GPU Frequency              & 1.98 GHz \\
+    GPU Memory                 & HBM3 96 GB, 4.02 TB/s \\
+    \midrule
+    CPU--GPU Interconnect      & NVLink C2C, 450 GB/s (unidirectional) \\
+    Power                      & 1000 W (memory + CPU + GPU) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{\textit{Benchmarks: }}
+We evaluated a diverse set of HPC and AI kernels, including dense linear algebra, deep learning primitives, and structured-grid stencil computations, as summarized in Table~\ref{tab:benchmarks}. The BLAS kernels span multiple arithmetic intensities from memory-bound to compute-bound workloads, while softmax, GELU, and ReLU represent common deep learning operations. Stencil and Laplace kernels capture regular and strided memory-access patterns, with higher-dimensional cases introducing additional cache and memory-behavior complexity.
+% We used a diverse set of HPC microbenchmarks to evaluate Energy-aware GenASPEN, including dense linear algebra kernels, deep learning primitives, and structured-grid stencil computations (Table~\ref{tab:benchmarks}). Dense linear algebra workloads span all BLAS levels and exhibit both memory-bound and compute-bound behavior. Deep learning primitives, such as softmax, GELU and ReLU, have relatively simple computational structures, while stencil and Laplace kernels are predominantly memory-bound with regular or strided memory access patterns. Higher-dimensional stencils further increase modeling difficulty due to cache effects and complex memory behavior.
+
+
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \caption{Benchmarks and target problem sizes used for the prediction.}
+  \label{tab:benchmarks}
+  \begin{tabularx}{\columnwidth}
+    {@{}p{0.23\columnwidth}@{\hskip 2mm}|@{\hskip 2mm}
+        p{0.22\columnwidth}@{\hskip 2mm}|@{\hskip 2mm}X@{}}
+    \toprule
+    Type & Benchmark & Problem Sizes \\
+    \midrule
+    \multirow{3}{*}{BLAS Level 1}
+      & axpy & \multirow{3}{*}{$2.7\times10^{8}$, $1.0\times10^{9}$, $4.1\times10^{9}$} \\
+      & copy & \\
+      & dot  & \\
+    \midrule
+    \multirow{3}{*}{BLAS Level 2}
+      & gemv & \multirow{3}{*}{32000, 65536, 110000} \\
+      & syr  & \\
+      & trmv & \\
+    \midrule
+    \multirow{3}{*}{BLAS Level 3}
+      & gemm & \multirow{3}{*}{4096, 8192, 14000} \\
+      & symm & \\
+      & trmm & \\
+    \midrule
+    \multirow{3}{*}{Deep Learning}
+      & softmax & \multirow{3}{*}{$2.7\times10^{8}$, $1.0\times10^{9}$, $6.0\times10^{9}$} \\
+      & gelu    & \\
+      & relu    & \\
+    \midrule
+    \multirow{4}{*}{PDEs}
+      & stencil\_1d & $2.7\times10^{8}$, $1.0\times10^{9}$, $6.0\times10^{9}$ \\
+      & stencil\_2d & 8192, 32000, 65536 \\
+      & stencil\_3d & 512, 1024, 1800 \\
+      & laplace     & 8192, 32000, 65536 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+
+
+
+
+
+\textbf{\textit{Power Measurement: }}
+Power was measured using the GH200 ACPI power meter interface exposed through \texttt{sysfs}, as illustrated in Fig.~\ref{fig:GH200-pwsensor}. Because the GH200 does not provide a direct Hopper GPU power sensor, GPU power was calculated by subtracting Grace CPU power from the total package power. Package and Grace CPU power were read from \texttt{power1\_average} under \path{/sys/class/hwmon/hwmon1/device} and \path{/sys/class/hwmon/hwmon2/device}, respectively, with a 50-ms sampling interval. 
+% Additional Grace core and I/O power sensors are available under \path{/sys/class/hwmon/hwmon3/device} and \path{/sys/class/hwmon/hwmon4/device}.
+%--------------------------
+% We used the GH200 power management via \texttt{sysfs}. By using \texttt{sysfs}, sensor information can be obtained via the ACPI power meter driver. Fig.~\ref{fig:GH200-pwsensor} shows the power monitoring mechanisms in the GH200. We read the GH200 package power from \texttt{power1\_average} located under \path{/sys/class/hwmon/hwmon1/device}. As shown in Fig.~\ref{fig:GH200-pwsensor}, no sensor is provided to measure the power consumption of Hopper directly; however, it can be obtained by subtracting the total power consumption of the Grace CPU from the overall package power. In addition, the Grace CPU power can be read from \texttt{power1\_average} located under \path{/sys/class/hwmon/hwmon2/device} (in~\textmu W; 50-ms sampling). We can also read the Grace core power from \texttt{power1\_average} located under \path{/sys/class/hwmon/hwmon3/device} and Grace IO power from \texttt{power1\_average} located under \path{/sys/class/hwmon/hwmon4/device} (in~\textmu W; 50-ms sampling).
+
+
+% \begin{figure*}[tb]
+%     \centering
+%     \includegraphics[width=0.7\linewidth]{figures/05/GH_telemetry.pdf}
+%     \caption{Power monitoring mechanisms in the GH200\cite{gh200-guide}.}
+%     \label{fig:GH200-pwsensor}
+% \end{figure*}
+
+\begin{figure}[tb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/05/GH_telemetry.pdf}
+    \caption{Power monitoring mechanisms in the GH200~\cite{gh200-guide}.}
+    \label{fig:GH200-pwsensor}
+\end{figure}
+

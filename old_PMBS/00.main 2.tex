@@ -1,0 +1,73 @@
+%%
+%%
+%\documentclass[sigconf]{acmart}
+%\documentclass[manuscript,screen,review]{acmart}
+%%
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%\usepackage{cite}
+%\usepackage{amsmath,amssymb,amsfonts}
+%\usepackage{algorithmic}
+%\usepackage{graphicx}
+%\usepackage{textcomp}
+%\usepackage{xcolor}
+
+
+
+
+
+\input{_packages}
+\input{_preamble}
+
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+
+%\title{GenASPEN: An AI Collaborative Multi-agent Ecosystem for Automatic Performance Prediction of HPC Codes}
+
+\title{\LARGE Towards Energy-Aware GenASPEN: An Agentic AI Framework for Automatic GPU Energy Modeling and Prediction}
+%\input{_authors}
+\maketitle
+\begingroup
+\renewcommand{\thefootnote}{*}
+
+\endgroup
+
+
+\input{01.abstract}
+
+% \begin{IEEEkeywords}
+% Energy consumption, predictive models, large language models, agentic AI
+% Performance models, performance prediction, large language models, agentic AI
+% \end{IEEEkeywords}
+
+\input{02.introduction}
+\input{03.background}
+\input{04.methodology}
+\input{05.experimental_setup}
+\input{06.experiments}
+% \input{07.related}
+\input{08.conclusion}
+
+%\input{_acks}
+
+
+%\nocite{*}
+
+% \bibliographystyle{ACM-Reference-Format}
+\bibliographystyle{IEEEtran}
+% \bibliography{bibs/references,bibs/vetter,bibs/grace,bibs/ryoma}
+\bibliography{bibs/ryoma, bibs/vetter}
+%\bibliography{bibs/vetter}
+%\bibliography{sample-base}
+%\bibliographystyle{abbrv}
+
+\end{document}
+

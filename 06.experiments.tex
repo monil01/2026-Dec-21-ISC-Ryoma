@@ -1,0 +1,313 @@
+\begin{table*}[tbp]
+  \centering
+  \caption{FLOP/MOP model-generation MAPE (\%) by workload category. Speedup is the Julia--LLM/JLIR+LLM modeling-plus-prediction time ratio; token savings is the token reduction relative to Julia--LLM, using category means. Gray cells indicate generation failure.}
+  \label{fig:isc27-flop-mop-heatmap}
+  \includegraphics[width=0.7\linewidth]{figures/isc27/workload_category_flop_mop_heatmap_with_costs.pdf}
+\end{table*}
+
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/doc_runtime_error_method_colors.pdf}\par
+    % {\small (a) Execution time\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/doc_power_error_method_colors.pdf}\par
+    % {\small (b) Power\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/doc_energy_error_method_colors.pdf}\par
+    % {\small (c) Energy\par}
+  \end{minipage}
+  \caption{Prediction error on H100 GPU for execution time, power, and energy. In each panel, the horizontal axis lists the 22 benchmark
+  workloads, and the vertical axis reports the mean absolute percentage error
+  (MAPE, \%) relative to the corresponding measurements. Crosses indicate
+  model generation failures.}
+  \label{fig:isc27-gh200-mape}
+  % Preserve references to the three panels without requiring a subfigure package.
+  \begingroup
+  \makeatletter
+  \def\@currentlabel{\p@figure\thefigure(a)}
+  \label{fig:isc27-gh200-runtime-mape}
+  \def\@currentlabel{\p@figure\thefigure(b)}
+  \label{fig:isc27-gh200-power-mape}
+  \def\@currentlabel{\p@figure\thefigure(c)}
+  \label{fig:isc27-gh200-energy-mape}
+  \makeatother
+  \endgroup
+\end{figure*}
+
+
+
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/amd_runtime_error_method_colors.pdf}\par
+    % {\small (a) Execution time\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/amd_power_error_method_colors.pdf}\par
+    % {\small (b) Power\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/amd_energy_error_method_colors.pdf}\par
+    % {\small (c) Energy\par}
+  \end{minipage}
+  \caption{Prediction error on MI300A GPU for execution time, power, and energy. In each panel, the horizontal axis lists
+  the 22 benchmark workloads, and the vertical axis reports the mean
+  absolute percentage error (MAPE, \%) relative to the corresponding
+  measurements. 
+  Crosses mark model generation failures.}
+  \label{fig:isc27-amd-mape}
+\end{figure*}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/isc27/runtime_power_energy_mape.pdf}
+  \caption{Leave-one-kernel-out (LOKO) prediction error (MAPE, \%) for execution time, power, and energy on H100 by workload category.
+  Execution time is predicted using the existing coefficients of the Julia runtime model.
+  Power and energy are predicted using
+  LOKO coefficients fitted on kernels other than the target.}
+  \label{fig:isc27-julia-loko-mape}
+\end{figure}
+
+
+
+\section{Experiments}
+\label{ch}
+
+In this section, we evaluate the effectiveness of the proposed contributions. First, we evaluate the multi-pipeline code translation approach, which consists of a general-purpose LLM-only translation pipeline applicable to a wide range of programming languages and an IR+LLM translation pipeline that integrates information deterministically extracted from structured compiler IR with the LLM's ability to flexibly interpret source code. Second, we evaluate the energy prediction approach that integrates multi-pipeline code translation with agentic AI-based power modeling. In addition to CUDA and HIP, we evaluate prediction accuracy across heterogeneous architectures using the same source code written in Julia, a higher-level portable programming language. Finally, we investigate the applicability of the proposed framework to open-weight LLMs other than GPT-OSS and compare its prediction capabilities with direct prediction using frontier LLMs and conventional energy modeling approaches.
+
+\subsection{Application Model Generation}
+
+In this subsection, we evaluate the accuracy of ASPEN application model generation using the two complementary translation pipelines: a general-purpose LLM-only translation pipeline applicable to a wide range of programming languages and an IR+LLM translation pipeline that integrates compiler-level deterministic translation with the LLM's ability to flexibly interpret source code. We also evaluate the advantages of IR+LLM translation over LLM-only translation in terms of modeling and prediction time and token consumption, and discuss the trade-offs between the two translation approaches.
+
+\noindent\textbf{\textit{Model Generation Error.}}
+Table~\ref{fig:isc27-flop-mop-heatmap} presents the FLOP and MOP count errors of the application models generated from each programming language, together with the speedup in modeling and prediction time and the reduction in token consumption achieved by the Julia--JLIR+LLM pipeline compared with the Julia--LLM pipeline. Application modeling was evaluated on the H100 for CUDA and Julia and on the MI300A for HIP. For Julia, the generated JLIR and the accuracy of LLM-based model generation are the same on AMD GPUs.
+
+For the BLAS, deep learning, and PDE kernels, whose modeling complexity ranges from low to moderate, the model generation errors using GPT-OSS were 0\% across all programming languages. Similarly, the errors were nearly 0\% for the sparse and CG kernels, which have high modeling complexity. These results demonstrate that the LLM-only translation pipeline can reliably generate performance models for kernels at the microbenchmark level.
+
+XSBench, LULESH, and FMO are categorized as applications with very high modeling complexity. Particularly for LULESH and FMO, which consist of multiple kernels, the LLM-only translation pipeline resulted in substantial model generation errors. For HIP, model generation failed for all kernels associated with XSBench and FMO. Model generation also failed for two of the six kernels in CUDA and three of the six kernels in Julia. The reported mean absolute percentage error (MAPE) values therefore include only the successfully generated models.
+
+The large FLOP and MOP count errors observed for LULESH and FMO primarily resulted from missing arithmetic operations within auxiliary functions, incorrect memory-access counts, and misinterpretation of iteration counts in the models generated directly from source code by the LLM. In particular, the CUDA model of FMO applied the triangular-number calculation for the iteration count twice, resulting in an overestimation of the store count by a factor of 856. These results indicate that interpretation errors become more likely as modeling complexity, the number of kernels, and the amount of source code per kernel increase, revealing the limitations of the LLM-only translation approach for complex applications.
+
+In contrast, the complementary JLIR+LLM translation approach achieved model generation errors of nearly 0\% across all kernels, regardless of modeling complexity. The remaining FLOP count error of approximately 0.1\% in the JLIR+LLM model of LULESH resulted from a slight underestimation of arithmetic operation counts in some of its component kernels. These results indicate that the compiler-level deterministic translation capabilities of JLIR and its MLIR-like structured intermediate representation, which provides a level of abstraction between high-level source code and low-level representations, are well suited to ASPEN-based application modeling. Combined with the LLM's ability to flexibly interpret memory-access patterns, this approach demonstrates the robustness and flexibility of the proposed application modeling approach.
+
+\noindent\textbf{\textit{Modeling and Prediction Time and Token Consumption.}}
+As shown in Table~\ref{fig:isc27-flop-mop-heatmap}, the JLIR+LLM translation pipeline achieved an average speedup of $1.38\times$ in modeling and prediction time and an average reduction of 58.3\% in token consumption across all application categories. Whereas the entire source code interpretation and translation process is performed by the LLM in the LLM-only pipeline, most of the information required for source code translation is obtained from JLIR in the JLIR+LLM pipeline. This reduces inference time and substantially reduces token consumption. Therefore, the JLIR+LLM translation pipeline remains beneficial even for kernels with low to high modeling complexity, for which the LLM-only translation pipeline can already generate accurate application models.
+
+The trade-offs between the two translation approaches can be characterized as follows. The primary advantage of LLM-only translation is its applicability to a wide range of programming languages, allowing application models to be generated directly from source code without requiring language-specific static analysis tools or compilation. However, accurate and reliable model generation for complex applications remains challenging. In contrast, the IR+LLM translation approach enables more accurate model generation, including for complex applications, while reducing modeling and prediction time and token consumption. However, it requires additional language- and architecture-specific static analysis capabilities.
+
+The IR+LLM translation pipeline is currently implemented only for JLIR. Although future extensions to LLVM IR and MLIR for CUDA and HIP are envisioned, the IR+LLM approach requires IR files in addition to the source code, whereas the LLM-only approach can perform model generation using only source code information. Consequently, the use of the IR+LLM translation pipeline may require compiler-level knowledge from users in some cases.
+
+% \subsection{Automonous Power measurement and modeling}
+
+\subsection{Performance, Power and Energy Prediction}
+
+In this subsection, we evaluate the energy prediction approach that integrates ASPEN-based performance modeling with agentic AI-based power modeling and discuss the resulting prediction accuracy.
+
+Figs.~\ref{fig:isc27-gh200-mape} and~\ref{fig:isc27-amd-mape} present the prediction errors for runtime, average GPU power, and energy consumption on the H100 and MI300A, respectively. Prediction errors were calculated at three prediction problem sizes for each kernel and are reported as MAPE values.
+
+The performance models were calibrated for each group of memory-access patterns. Similarly, rather than training a power model for each kernel, power models were trained for the same groups of memory-access patterns. The results shown in Figs.~\ref{fig:isc27-gh200-mape} and~\ref{fig:isc27-amd-mape} therefore represent prediction accuracy for unseen problem sizes using power model coefficients shared among kernels within each memory-access pattern group.
+
+For kernels with low to moderate modeling complexity and sparse kernels, the Julia--LLM and Julia--JLIR+LLM pipelines provide identical inputs to the prediction workflow, resulting in identical predictions. Since the power model uses processing rates obtained by normalizing the computational workload and memory-access volume by the runtime, runtime prediction errors also affect power and energy prediction when the predicted runtime is used as an input to the power model.
+
+The high prediction accuracy observed for SpMM can be attributed to the relatively stable processing rates and power consumption at the large problem sizes evaluated, which facilitated model calibration. In contrast, for SpMV, the runtime per unit of workload varied with problem size, and the overestimation of runtime at the smaller prediction problem sizes increased the average prediction error for the Julia implementations on the MI300A. Such variations also affect power prediction through the processing rates used as input features. Therefore, the results for sparse kernels in this evaluation reflect the extent to which the models capture the behavior of fixed matrix structures and implementations. Incorporating additional information, such as sparse matrix formats, distributions of nonzero elements, and locality of memory accesses, into the model features and training conditions is expected to enable the modeling of a wider range of sparse computational patterns.
+
+The runtime prediction errors observed for Softmax and GELU are likely related to the aggregation of special functions, such as \texttt{exp} and \texttt{tanh}, into conventional FLOP counts without accounting for their specific execution costs. This aggregation also limits the ability of the power model to distinguish the utilization of different computational resources. Retaining the types, counts, and precision of special function operations in the ASPEN application model is expected to improve both performance and power prediction accuracy.
+
+The differences in prediction accuracy between the HIP and Julia implementations of gemv, trmv, trmm, stencil\_3d, and CG on the MI300A are likely attributable to the limitations of the current memory-access pattern classification and shared model coefficients in representing access costs and parallelism specific to each combination of implementation and architecture. Characteristics such as the number of iterations per thread, multidimensional memory accesses, data reuse, and indirect memory accesses affect both runtime and resource utilization. Even with identical total FLOP and MOP counts, differences in the degree of parallelism and stall time can alter the relationship between runtime and power consumption.
+
+The tendency toward larger runtime and energy prediction errors for CG, LULESH, and FMO on the MI300A than on the H100 is likely attributable to differences in how well the common prediction equations capture the execution behavior on each architecture. Even when model coefficients are obtained separately for each target architecture, prediction errors may remain if the prediction equations cannot sufficiently represent variations in parallelism and cache reuse across problem sizes. Under the MI300A evaluation conditions, these limitations appear to have resulted in larger discrepancies between the modeled and actual execution behavior.
+
+Differences in prediction accuracy between the CUDA/HIP and Julia implementations also depend on the extent to which the models capture differences in array layouts, workload distribution among threads, and generated instruction sequences. Maintaining prediction accuracy across heterogeneous architectures therefore requires performance and power models that account not only for statically extracted computational workloads and memory-access volumes but also for characteristics specific to the implementation and execution environment.
+
+\noindent\textbf{\textit{Leave-one-kernel-out Prediction.}}
+Fig.~\ref{fig:isc27-julia-loko-mape} presents the leave-one-kernel-out (LOKO) prediction accuracy for the Julia kernels on the H100. Whereas Figs.~\ref{fig:isc27-gh200-mape} and~\ref{fig:isc27-amd-mape} evaluate prediction accuracy for unseen problem sizes, this evaluation investigates prediction accuracy for unseen kernels using models trained on all kernels other than the target kernel.
+
+Since this evaluation primarily focuses on power and energy prediction accuracy, the runtime predictions were obtained under the same conditions as those used in Figs.~\ref{fig:isc27-gh200-mape} and~\ref{fig:isc27-amd-mape}. LULESH and FMO resulted in prediction errors too large to allow meaningful comparisons in the LOKO evaluation and were therefore considered unsuccessful predictions and excluded from the figure.
+
+Across the kernels shown in the figure, the overall power and energy MAPEs were 16.2\% and 15.1\%, respectively. The relatively large prediction errors for the deep learning kernels are likely attributable to the same limitations discussed above: special function operations are not distinguished from conventional floating-point operations in the ASPEN application models, and these operations are also treated identically when constructing the features of the power model. Consequently, the current modeling approach cannot sufficiently capture the performance and power characteristics associated with these operations.
+
+For XSBench, power prediction was particularly affected by the runtime prediction errors propagated through feature normalization. Given the complexity of the application, the power characteristics of XSBench were likely not sufficiently captured by the set of benchmarks used for training. In contrast, the impact of runtime prediction errors on energy prediction appears to have been mitigated by the algebraic cancellation of runtime in the terms associated with rate-based power prediction.
+
+\subsection{Comparison with Existing Approaches}
+
+\begin{figure}[tb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/genaspen_energy_agentic_vs_openweight_vs_llm_tall_v2.pdf}
+    \caption{Comparison experiment diagram. }
+    \label{fig:comparison_diagram}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/mean_flop_mape.pdf}\par
+    {\small (a) FLOP count\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/mean_mop_mape.pdf}\par
+    {\small (b) Memory operation count\par}
+  \end{minipage}
+  \caption{Errors in predicted (a) floating-point operation counts (FLOPs) and
+  (b) memory operation counts (MOPs). The horizontal axis lists
+  the models, and bars compare the only-LLM and JLIR+LLM methods.
+  The vertical axis shows mean absolute percentage error (MAPE, \%)
+  averaged over workloads with available results, on a symmetric
+  logarithmic scale with a linear region near zero.}
+  \label{fig:isc27-local-llm-count-errors}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/isc27/energy_error_heatmap_gradient.pdf}
+  \caption{Energy prediction accuracy by workload and method. The horizontal axis
+  lists the 22 benchmark workloads, and the vertical axis lists the
+  prediction methods and frontier models. Cell colors and values show
+  energy prediction accuracy (\%), computed as
+  $\max(0, 100 - \mathrm{MAPE})$ for each workload.}
+  \label{fig:isc27-frontier-energy-accuracy}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/local_llms_mean_prediction_error.pdf}\par
+    {\small (a) Mean prediction accuracy\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/local_llms_mean_prediction_time.pdf}\par
+    {\small (b) Prediction time\par}
+  \end{minipage}
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/local_llms_mean_token_usage.pdf}\par
+    {\small (c) Total token usage\par}
+  \end{minipage}
+  \caption{This work (GPT-OSS 120B), open-weight LLM (JLIR+LLM) and frontier LLM prediction accuracy and cost. The horizontal axis in each panel
+  lists the prediction methods and models. Panel (a) shows mean execution-time,
+  power, and energy accuracy (\%) across 22 workloads. Per-workload accuracy
+  is $\max(0, 100 - \mathrm{MAPE})$.
+  Panels (b) and (c) show mean prediction time in seconds and mean total token count, respectively.
+  The cost means use the workloads with recorded costs.}
+  \label{fig:isc27-local-llm-prediction-cost}
+  \begingroup
+  \makeatletter
+  \def\@currentlabel{\p@figure\thefigure(a)}
+  \label{fig:isc27-local-llm-mean-accuracy}
+  \makeatother
+  \endgroup
+\end{figure*}
+
+In this subsection, we demonstrate the effectiveness of the proposed framework through comparisons with existing approaches. Fig.~\ref{fig:comparison_diagram} illustrates the workflows used in the comparative evaluation. We first investigate the applicability of the proposed framework to other open-weight LLMs by replacing GPT-OSS with alternative models. We then compare the prediction accuracy of the proposed framework with that of direct prediction using frontier LLMs. Finally, we compare the proposed framework with conventional energy modeling approaches, particularly Wattchmen.
+
+\noindent\textbf{\textit{Applicability to Other Open-weight LLMs.}}
+In this subsection, we investigate whether the application model generation capabilities of the proposed framework depend on the specific LLM used during its development. Specifically, we replace the default GPT-OSS 120B model with several alternative open-weight LLMs and compare application model generation success rates, the accuracy of statically extracted features, prediction accuracy for runtime, power, and energy consumption, modeling and prediction time, and token consumption. The objective of this comparison is not to rank the general reasoning capabilities of individual LLMs, but rather to evaluate the applicability of the proposed application model generation workflow to LLMs with different model architectures, parameter counts, and numerical representations.
+
+OpenAI's GPT-OSS 120B was used as the baseline model. GPT-OSS 120B is a Mixture-of-Experts (MoE) model with 117B total parameters and 5.1B active parameters and serves as the default LLM in this work. We selected Qwen4 35B-A3B, Gemma4 31B-IT, and GLM-4.7-Flash as alternative open-weight LLMs. Qwen4 35B-A3B is a sparse MoE model with 35B total parameters, of which approximately 3B are activated per token. To reduce memory usage during local inference, we used the Q4\_K\_M quantized version, \texttt{qwen4:35b-a3b-q4\_K\_M}. Gemma4 31B-IT is an instruction-tuned variant of a dense model with approximately 30.7B parameters provided by Google DeepMind. We used the BF16 version, \texttt{gemma4:31b-it-bf16}. GLM-4.7-Flash is a lightweight MoE model with 30B total parameters and approximately 3B active parameters. We used the BF16 version, \texttt{glm-4.7-flash:bf16}. These models were selected to evaluate the applicability of the proposed framework under different LLM configurations, including dense and MoE architectures, as well as 4-bit quantized and BF16 models.
+
+For each LLM, we evaluated the two application model generation pipelines, Julia--LLM and Julia--JLIR+LLM, on the H100. The evaluation targets consist of the same 22 benchmark and application kernels evaluated in the preceding sections.
+
+To isolate the effects of individual LLMs, the input information, performance model generation pipelines, ASPEN machine models, including the embedded power model coefficients, and prediction tools were kept identical across all LLM evaluations. For Qwen, Gemma, and GLM, thinking/reasoning modes were disabled, and inference was performed under non-thinking settings. This allows us to compare structured application model generation capabilities and inference costs without relying on the number of explicitly generated reasoning tokens.
+
+Fig.~\ref{fig:isc27-local-llm-count-errors} compares the FLOP and MOP count MAPEs of the application models generated by each open-weight LLM using the LLM-only and JLIR+LLM translation pipelines. For LLM-only translation, the FLOP count MAPEs were 2.06\%, 4.00\%, 8.75\%, and 36.59\% for GPT-OSS, Qwen, Gemma, and GLM, respectively. In contrast, the JLIR+LLM translation pipeline reduced these errors to 0.17\%, 0.47\%, 0.17\%, and 0.17\%, respectively. These results demonstrate that deterministically extracting arithmetic operations from JLIR reduces the dependence of FLOP count estimation accuracy on the interpretation capabilities of individual LLMs.
+
+For MOP count estimation, the LLM-only translation pipeline resulted in MAPEs of 3.71\%, 2,591.59\%, 1,728.58\%, and $3.24\times10^{6}$\% for GPT-OSS, Qwen, Gemma, and GLM, respectively. These substantial errors primarily originated from kernels with very high modeling complexity, particularly those in LULESH and FMO. When the evaluation was restricted to the 18 single-kernel applications, excluding CG, XSBench, LULESH, and FMO, the MOP count MAPEs of the LLM-only translation pipeline were 2.22\%, 2.22\%, 2.22\%, and 8.75\% for GPT-OSS, Qwen, Gemma, and GLM, respectively.
+
+In contrast, the JLIR+LLM translation pipeline reduced the overall MOP count MAPEs to 1.82\% for GPT-OSS, Qwen, and Gemma and 4.66\% for GLM. The remaining errors primarily originated from SpMV and SpMM, with additional errors from XSBench in the case of GLM. These results demonstrate that limiting the role of the LLM to the interpretation of memory-access patterns substantially reduces differences in model generation accuracy across LLMs, even when complex applications are included in the evaluation.
+
+GPT-OSS generally achieved the highest application model generation accuracy in terms of both FLOP and MOP counts. This may be attributed to the fact that the translation instruction files used for LLM-based translation were tuned for GPT-OSS. Individually tuning the translation instruction files for other LLMs is expected to further improve their prediction accuracy.
+
+Fig.~\ref{fig:isc27-local-llm-mean-accuracy} presents the average prediction accuracy, full prediction time, and total token consumption of the JLIR+LLM translation pipeline using each open-weight LLM. Qwen, Gemma, and GLM achieved prediction accuracies exceeding 90\% for all three prediction metrics: runtime, power, and energy consumption. Furthermore, all three LLMs successfully generated all 43 component models. The average full prediction times were 23.53, 16.76, 35.40, and 19.98~s for GPT-OSS, Qwen, Gemma, and GLM, respectively. Qwen achieved the shortest prediction time, while GLM also achieved a shorter prediction time than GPT-OSS. The average total token consumption was 8,019, 10,314, 10,261, and 10,035 tokens, respectively, with all three alternative LLMs consuming approximately 10,000 tokens. Although their token consumption was slightly higher than that of GPT-OSS using the JLIR+LLM translation pipeline, it was approximately half of the 19,348 tokens consumed by GPT-OSS using the LLM-only translation pipeline. These results demonstrate that the JLIR+LLM translation approach maintains high prediction accuracy and practical model generation costs even when the underlying LLM is replaced with other open-weight LLMs.
+
+\noindent\textbf{\textit{Comparison with Frontier LLMs.}}
+In this experiment, we compare direct prediction using frontier LLMs with the model-based prediction approach of the proposed framework for GPU kernels implemented in Julia. For direct prediction, each LLM was instructed to directly output numerical predictions of kernel runtime, average GPU power, and energy consumption. These predictions were compared with those obtained using the proposed framework on the H100.
+
+For direct prediction, we used OpenAI's GPT-6.2 Astra, Anthropic's Claude Opus 5.5, and Google's Gemini 4 Neon. GPT-6.2 Astra is a model designed for complex reasoning and coding tasks and was executed through Codex CLI with the reasoning effort set to \texttt{xhigh}~\cite{openai_gpt62_astra}. Claude Opus 5.5 is a model designed for complex software development and long-running agentic tasks and was executed through Claude Code CLI with the reasoning effort set to \texttt{xhigh}~\cite{anthropic_claude_opus55}. Gemini 4 Neon is a model designed to balance performance and execution efficiency in complex coding and analytical reasoning tasks and was executed through Google Antigravity CLI with the reasoning effort set to \texttt{medium}~\cite{google_gemini4_neon}. The reasoning effort settings correspond to those provided by the respective CLIs. Therefore, each comparison is based on a combination of the LLM, CLI, and reasoning effort setting rather than the LLM alone.
+
+The evaluation targets consist of the same 22 benchmark and application kernels evaluated in the preceding sections.
+
+Each frontier LLM was provided with the Julia source code of the target kernel, the problem size, and the target hardware information specifying the H100. Each kernel was evaluated in an independent, non-interactive session. To investigate the extent to which frontier LLMs can accurately predict runtime, power, and energy consumption using only source code and basic execution conditions, no additional application context describing array shapes, input data structures, or kernel launch configurations was provided.
+
+Fig.~\ref{fig:isc27-frontier-energy-accuracy} presents the energy prediction accuracy for each evaluation target. The proposed framework using the JLIR+LLM translation pipeline outperformed all three frontier LLMs for 21 of the 22 evaluation targets. For the remaining kernel, GEMV, Gemini 4 Neon achieved an energy prediction accuracy of 97.0\%, compared with 96.5\% achieved by the proposed framework. The prediction accuracy of the frontier LLMs varied substantially across evaluation targets. Particularly for SpMM and LULESH, none of the three frontier LLMs achieved energy prediction accuracies exceeding 7.3\% and 11.1\%, respectively. Overall, the prediction accuracy of direct prediction using frontier LLMs tended to decrease as modeling complexity increased. For sparse kernels, providing additional application context, such as sparse matrix dimensions and storage formats, is expected to improve prediction accuracy.
+
+Fig.~\ref{fig:isc27-local-llm-mean-accuracy} presents the average prediction accuracy, average modeling and prediction time, and average token consumption, with equal weighting across the 22 evaluation targets. Among the frontier LLMs, Claude Opus 5.5 achieved the highest runtime and average GPU power prediction accuracies of 79.0\% and 80.0\%, respectively, while GPT-6.2 Astra achieved the highest energy prediction accuracy of 70.0\%. The average prediction times were 44.3, 21.3, and 63.0~s for GPT-6.2 Astra, Claude Opus 5.5, and Gemini 4 Neon, respectively, and their average token consumption was 15,229, 7,980, and 10,362 tokens, respectively. Under the inference settings used in this evaluation, Claude Opus 5.5 achieved both the shortest prediction time and the lowest token consumption among the frontier LLMs. Nevertheless, among the evaluated approaches, only the proposed framework achieved a favorable balance across all three evaluation metrics: prediction accuracy, prediction time, and token consumption.
+
+\noindent\textbf{\textit{Comparison with Conventional Approaches.}}
+In this section, we compare our method with several conventional energy modeling approaches. Wattchmen~\cite{tran2026wattchmen}, a conventional GPU energy modeling approach, uses runtime, instruction counts, and cache behavior obtained by executing the target application. In contrast, once the machine model has been calibrated, the proposed framework can predict runtime, average GPU power, and energy consumption from source code and input sizes without executing the target application on the GPU. This enables users to compare the performance and energy consumption of candidate input sizes prior to execution.
+
+The absolute percentage errors in energy prediction on the H100, estimated from Fig.~9 of Wattchmen, were approximately 4.0\% and 9.0\% for two FP64 GEMM configurations and 19.7\% for SpMV in PageRank. Without using execution profiles of the prediction targets as inputs, the proposed framework achieved energy MAPEs of 12.15\% for FP64 GEMM and 6.48\% for standalone SpMV across three problem sizes on the GH200. Since the GPU configurations, inputs, and measurement conditions differ between the two evaluations, these error values are presented for reference rather than as a direct comparison of prediction accuracy.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% \begin{figure}[tbp]
+%   \centering
+%   \includegraphics[width=\linewidth]{figures/isc27/mean_prediction_error.pdf}
+%   \caption{Mean execution-time, power, and energy prediction accuracy.
+%   The horizontal axis lists the prediction methods and frontier models.
+%   The vertical axis reports accuracy (\%), with each bar showing
+%   the mean of $\max(0, 100 - \mathrm{MAPE})$ over the 22 benchmark
+%   workloads for the corresponding metric.}
+%   \label{fig:isc27-frontier-mean-accuracy}
+% \end{figure}
+
+% \begin{figure}[tbp]
+%   \centering
+%   \begin{minipage}{\linewidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/isc27/frontier_llms_mean_prediction_time.pdf}\par
+%     {\small (a) Prediction time\par}
+%   \end{minipage}
+%   \par\smallskip
+%   \begin{minipage}{\linewidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/isc27/frontier_llms_mean_token_usage.pdf}\par
+%     {\small (b) Total token usage\par}
+%   \end{minipage}
+%   \caption{Prediction cost for the cached baseline, LLM-based methods, and frontier
+%   models. In both panels, the horizontal axis lists the prediction method
+%   or model. The vertical axis shows mean prediction time in seconds in (a)
+%   and mean total token count in (b), averaged over workloads with recorded costs.}
+%   \label{fig:isc27-frontier-prediction-cost}
+% \end{figure}
+
+
+
