@@ -1,0 +1,90 @@
+\section{Experimental Setup}
+\label{ch:experimental_setup}
+\noindent\textbf{\textit{Hardware Used in This Research. }}
+We evaluated our framework on the Hopper (H100) GPU of a single NVIDIA GH200 Grace Hopper Superchip and the CDNA~3 GPU of an AMD Instinct MI300A accelerated processing unit (APU) on Sirius, a supercomputer operated by the Center for Computational Sciences at the University of Tsukuba. Table~\ref{tab:gpu_platforms} summarizes the key specifications of the two GPUs.
+
+The GH200 connects a 72-core Grace CPU and a Hopper GPU via NVLink-C2C, which provides memory coherence between the CPU and GPU. Each compute node of Sirius is equipped with four AMD Instinct MI300A APUs, each integrating a 24-core AMD EPYC CPU based on the Zen~4 architecture and a CDNA~3 GPU in a single package.
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \caption{GPU platforms and software used in this work.}
+  \label{tab:gpu_platforms}
+  \begin{tabularx}{\columnwidth}{
+    @{}>{\raggedright\arraybackslash}p{0.31\columnwidth}
+    *{2}{>{\raggedright\arraybackslash}X}@{}}
+    \toprule
+    Item/System & NVIDIA GH200 & Sirius\\
+    \midrule
+    GPUs per node
+      & $1\times$ NVIDIA H100 GPU
+      & $4\times$ AMD Instinct MI300A GPUs \\
+    GPU software
+      & CUDA 12.6 & ROCm 7.2.0 (HIP) \\
+    Peak FP64 (matrix)
+      & 66.9 TFLOPS & 122.6 TFLOPS \\
+    Peak FP64 (non-matrix)
+      & 33.5 TFLOPS & 61.3 TFLOPS \\
+    GPU compute units
+      & 132 SMs & 228 CUs \\
+    Peak GPU clock
+      & 1.98 GHz & 2.10 GHz \\
+    HBM capacity and peak bandwidth
+      & 96 GB HBM3, 4.02 TB/s
+      & 128 GiB shared HBM3, 5.3 TB/s \\
+    CPU--GPU interconnect
+      & NVLink-C2C, 450 GB/s per direction
+      & - \\
+    Package power rating
+      & Up to 1000 W (CPU, GPU, and memory)
+      & 760 W (APU) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent\textbf{\textit{Benchmarks and Applications. }}
+We evaluated our framework using a diverse set of 22 GPU benchmarks and applications covering dense linear algebra operations on matrices and vectors, deep learning primitives, stencil computations on structured grids, sparse matrix operations, irregular computations, and scientific computing applications.
+The dense linear algebra benchmarks span all three levels of the Basic Linear Algebra Subprograms (BLAS), including axpy, dot, and copy at Level~1, gemv, syr, and trmv at Level~2, and gemm, trmm, and symm at Level~3. These benchmarks exhibit regular, streaming memory access patterns over vector and matrix data structures. Both their code complexity and the required modeling effort range from low to moderate.
+Deep learning primitives, including softmax, gelu, and relu, exhibit low complexity in terms of both code structure and modeling effort.
+The one-, two-, and three-dimensional stencil benchmarks and the laplace benchmark represent computations arising from the discretization of partial differential equations on structured grids. These benchmarks exhibit regular memory access patterns with fixed strides and have moderate modeling complexity.
+The sparse linear algebra kernels, namely sparse matrix--vector multiplication (spmv) and sparse matrix--matrix multiplication (spmm), exhibit irregular memory access patterns. Furthermore, their performance bottlenecks vary depending on the input matrix, resulting in high complexity in both modeling and prediction.
+Among the applications comprising multiple kernels, CG, a preconditioned conjugate gradient solver, exhibits predominantly memory-bound behavior. Its modeling complexity arises primarily from its multi-kernel structure, which includes BLAS Level~1 operations and stencil computations.
+XSBench is a proxy application that implements a computational kernel from Monte Carlo neutron transport simulations. It involves binary searches and irregular, data-dependent memory access patterns.
+LULESH is a shock hydrodynamics application based on unstructured mesh computations and comprises numerous kernels with diverse computational characteristics.
+FMO is a quantum chemistry program that employs the fragment molecular orbital method to compute the electronic structure of molecules by partitioning them into smaller fragments. It has a highly complex computational structure involving hierarchical calls to auxiliary functions, deeply nested loops, symmetry-dependent branching, and atomic additions.
+The diversity of the underlying algorithms, irregular memory access patterns, and multi-kernel structures make these applications particularly challenging to model.
+
+
+
+
+
+
+
+
+
+
+\noindent\textbf{\textit{Power Measurement. }}
+For the GH200, we used the ACPI power metering interface exposed through sysfs. Because the GH200 system used in our experiments lacked a dedicated sensor for directly measuring the power consumption of the Hopper GPU, we estimated GPU power by subtracting the power consumption of the Grace CPU from the total package power. We sampled the total package power and Grace CPU power at 50~ms intervals by reading the power1\_average attribute in the /sys/class/hwmon/hwmon1/device and /sys/class/hwmon/hwmon2/device directories, respectively.
+For the AMD Instinct MI300A, we measured power consumption using AMD SMI, a component of the ROCm software stack. Specifically, we obtained the socket power in watts from the current\_socket\_power field returned by the amdsmi\_get\_power\_info() function. Power measurements were sampled at approximately 50~ms intervals during repeated kernel execution. Our measurements confirmed that the additional CPU power consumption attributable to resident host threads was less than 1~W.
+
+\noindent\textbf{\textit{Evaluation protocol. }}
+For each kernel, execution time and power were measured at 6--8 training problem sizes and three prediction problem sizes, with no overlap between them. The runtime calibration parameters underlying
+$\lambda_{\mathrm{pattern}}$ and the power-model coefficients
+were fitted using the training measurements pooled within
+each memory-access-pattern group and shared across kernels
+in that group.
+In the leave-one-kernel-out (LOKO) evaluation, the power model coefficients were refitted with the target kernel excluded, whereas the runtime model retained its calibrated coefficients, so that the generalization of the power model to unseen kernels is evaluated in isolation. For regular access patterns, for which $\lambda_{\mathrm{pattern}}=1$, neither model uses information from the target kernel.
+The power models used in Sec.~\ref{sec:eval_prediction} were built with agent assistance, but all final decisions on measurement points were made by the users; in Sec.~\ref{sec:eval_agent}, all decisions were made by the agent.
+All FLOP, load, and store counts were verified against theoretical counts derived from the source code.
+Prediction errors are reported as the mean absolute percentage error (MAPE) relative to measurements, and per-workload accuracy is defined as $\max(0, 100-\mathrm{MAPE})$.
+
+To assess the hypothesis, we evaluate accuracy using application model generation errors and prediction MAPEs, robustness using workloads of varying complexity and alternative LLMs, efficiency using modeling and prediction time and token consumption, and portability using multiple programming languages and identical Julia source code across GPU architectures. Autonomous power modeling is evaluated separately through the agent's measurement planning, model training, and feedback-driven refinement.
+
+
+% \begin{figure}[tb]
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/05/GH_telemetry.pdf}
+%     \caption{Power monitoring mechanisms in the GH200~\cite{gh200-guide}.}
+%     \label{fig:GH200-pwsensor}
+% \end{figure}
+

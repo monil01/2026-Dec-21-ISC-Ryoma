@@ -1,3 +1,72 @@
 \section{Related Work}
 \label{ch:related}
-(currently revising for isc)
+\noindent\textbf{\textit{LLM- and IR-based prediction.}}
+LLMs have been explored for performance prediction~\cite{nguyen2024llmperf,dey2024relative,bolet2025can,wang2025omniwise,khan2026gpu} and HPC job power prediction~\cite{menear2025energy}. Compiler IR and static program analysis have also been employed for performance modeling and optimization~\cite{jeong2021union,mahmud2025contraph,wang2026portable} and power- and energy-aware modeling and optimization~\cite{fan2023synergy,dutta2023power,alavani2023program,rajput2026flipflop,sadr2026milestone}. Unlike these approaches, this work complementarily leverages LLM-based and compiler-IR-based transformations to automatically generate abstract application models.
+
+\noindent\textbf{\textit{GPU power and energy modeling.}}
+GPU power and energy models have been built using linear regression~\cite{pi2019study,nagasaka2010statistical}, tree-based models~\cite{braun2020simple,dutta2018gpu}, ANN/DNN models~\cite{alnori2024agnostic,ali2023performance,song2013simplified,wu2015gpgpu}, integrated and frequency-aware models~\cite{hong2010integrated,guerreiro2018gpgpu}, and microbenchmark-driven models~\cite{kandiah2021accelwattch,antepara2025benchmark,tran2026wattchmen}. Other studies have investigated job history-based~\cite{antici2025uopc} and runtime~\cite{acun2026dynamic} power prediction. These approaches typically require manual measurement campaigns or runtime profiling of the target application. 
+% Compared with the existing approaches summarized in Table~\ref{tab:related_work_comparison}, this work integrates complementary LLM- and compiler-IR-based application model generation, agent-driven power measurement and model training, and profiling-free prediction based on one-time calibration into a unified framework for pre-execution GPU energy prediction. To the best of our knowledge, none of the compared approaches integrates all of these capabilities.
+
+% For power modeling, there are many prediction and estimation approaches such as linear regression~\cite{pi2019study, nagasaka2010statistical}, tree-based models~\cite{braun2020simple, dutta2018gpu}, ANN/DNN~\cite{alnori2024agnostic, ali2023performance, song2013simplified, wu2015gpgpu}, and benchmark-driven unit-energy modeling~\cite{tran2026wattchmen, antepara2025benchmark}.
+
+% GPU power and energy modeling approaches include integrated and frequency-aware models~\cite{hong2010integrated,guerreiro2018gpgpu}, machine learning-based models~\cite{ali2023performance}, and microbenchmark-driven models~\cite{kandiah2021accelwattch,antepara2025benchmark,tran2026wattchmen}. Other studies have investigated job history-based power prediction~\cite{antici2025uopc}, and runtime power prediction~\cite{acun2026dynamic}. Compared with the existing approaches summarized in Table~\ref{tab:related_work_comparison}, this work distinguishes itself by integrating complementary LLM- and compiler-IR-based application model generation, autonomous agent-driven prediction, and automated power measurement and power model training into a unified framework for pre-execution GPU energy prediction. To the best of our knowledge, none of the compared approaches integrates all of these capabilities.
+
+\noindent\textbf{\textit{Automated and agentic modeling.}}
+Previous studies have explored automated empirical performance modeling~\cite{ritter2025cost}, autotuning~\cite{liu2021gptune}, and generalizable performance representations~\cite{li2024learning}. GenASPEN~\cite{monil2026genaspen} employs AI agents to automate application model generation and performance prediction, with the LLM generating the entire application model. We extend its agent infrastructure with IR-assisted translation. In addition, the agents plan and execute power measurements on real GPUs and train power models.
+
+
+To the best of our knowledge, no other approach in Table~\ref{tab:related_work_comparison} combines LLM- and IR-based application model generation, pre-execution energy prediction with statically derived features and reusable pattern-specific models, and autonomous power model construction.
+
+
+
+
+% 4 items
+% \begin{table}[t]
+% \centering
+% \caption{Comparison of related modeling and prediction approaches.}
+% \label{tab:related_work_comparison}
+% \resizebox{\columnwidth}{!}{
+% \begin{tabular}{lcccccc}
+% \toprule
+% & \multicolumn{3}{c}{Approach} & \multicolumn{3}{c}{Prediction Target} \\
+% \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+% Related Work & LLM & IR & Agent & Performance & Power & Energy \\
+% \midrule
+% LLMPerf~\cite{nguyen2024llmperf} & \cmark & \xmark & \xmark & \cmark & \xmark & \xmark \\
+% FlipFlop~\cite{rajput2026flipflop} & \xmark & \cmark & \xmark & \cmark & \cmark & \cmark \\
+% GenASPEN~\cite{monil2026genaspen} & \cmark & \xmark & \cmark & \cmark & \xmark & \xmark \\
+% Wattchmen~\cite{tran2026wattchmen} & \xmark & \xmark & \xmark & \xmark & \xmark & \cmark \\
+% \midrule
+% \textbf{This work} & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark \\
+% \bottomrule
+% \end{tabular}
+% }
+% \end{table}
+
+% 10 items
+\begin{table}[t]
+\centering
+\caption{Comparison of related modeling and prediction approaches.}
+\label{tab:related_work_comparison}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Approach} & \multicolumn{3}{c}{Prediction Target} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Related Work & LLM & IR & Agent & Performance & Power & Energy \\
+\midrule
+LLMPerf~\cite{nguyen2024llmperf} & \cmark & \xmark & \xmark & \cmark & \xmark & \xmark \\
+GPU Forecasters~\cite{khan2026gpu} & \cmark & \xmark & \xmark & \cmark & \xmark & \xmark \\
+SYnergy~\cite{fan2023synergy} & \xmark & \cmark & \xmark & \cmark & \xmark & \cmark \\
+Alavani et al.~\cite{alavani2023program} & \xmark & \cmark & \xmark & \xmark & \cmark & \xmark \\
+FlipFlop~\cite{rajput2026flipflop} & \xmark & \cmark & \xmark & \cmark & \cmark & \cmark \\
+Extra-P~\cite{ritter2025cost} & \xmark & \xmark & \xmark & \cmark & \xmark & \xmark \\
+GenASPEN~\cite{monil2026genaspen} & \cmark & \xmark & \cmark & \cmark & \xmark & \xmark \\
+AccelWattch~\cite{kandiah2021accelwattch} & \xmark & \xmark & \xmark & \xmark & \cmark & \xmark \\
+Wattchmen~\cite{tran2026wattchmen} & \xmark & \xmark & \xmark & \xmark & \xmark & \cmark \\
+\midrule
+\textbf{This work} & \cmark & \cmark & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

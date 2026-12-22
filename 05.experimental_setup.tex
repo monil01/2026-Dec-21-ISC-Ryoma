@@ -1,9 +1,12 @@
+\input{figures/isc27/tab_flop-mop-heatmap}
+
 \section{Experimental Setup}
 \label{ch:experimental_setup}
-\textbf{\textit{Hardware Used in This Research: }}
+\subsection{Hardware and Software Environments}
+\label{sec:exp_environment}
 We evaluated our framework on the Hopper (H100) GPU of a single NVIDIA GH200 Grace Hopper Superchip and the CDNA~3 GPU of an AMD Instinct MI300A accelerated processing unit (APU) on Sirius, a supercomputer operated by the Center for Computational Sciences at the University of Tsukuba. Table~\ref{tab:gpu_platforms} summarizes the key specifications of the two GPUs.
 
-The GH200 connects a 72-core Grace CPU and a Hopper GPU via NVLink-C2C, which provides memory coherence between the CPU and GPU. Each compute node of Sirius is equipped with four AMD Instinct MI300A APUs, each integrating a 24-core AMD EPYC CPU based on the Zen~4 architecture and a CDNA~3 GPU in a single package.
+% The GH200 connects a 72-core Grace CPU and a Hopper GPU via NVLink-C2C, which provides memory coherence between the CPU and GPU. Each compute node of Sirius is equipped with four AMD Instinct MI300A APUs, each integrating a 24-core AMD EPYC CPU based on the Zen~4 architecture and a CDNA~3 GPU in a single package.
 
 \begin{table}[t]
   \centering
@@ -42,30 +45,49 @@ The GH200 connects a 72-core Grace CPU and a Hopper GPU via NVLink-C2C, which pr
   \end{tabularx}
 \end{table}
 
-\textbf{\textit{Benchmarks and Applications: }}
-We evaluated our framework using a diverse set of 22 GPU benchmarks and applications covering dense linear algebra operations on matrices and vectors, deep learning primitives, stencil computations on structured grids, sparse matrix operations, irregular computations, and scientific computing applications.
-The dense linear algebra benchmarks span all three levels of the Basic Linear Algebra Subprograms (BLAS), including axpy, dot, and copy at Level~1, gemv, syr, and trmv at Level~2, and gemm, trmm, and symm at Level~3. These benchmarks exhibit regular, streaming memory access patterns over vector and matrix data structures. Both their code complexity and the required modeling effort range from low to moderate.
-Deep learning primitives, including softmax, gelu, and relu, exhibit low complexity in terms of both code structure and modeling effort.
-The one-, two-, and three-dimensional stencil benchmarks and the laplace benchmark represent computations arising from the discretization of partial differential equations on structured grids. These benchmarks exhibit regular memory access patterns with fixed strides and have moderate modeling complexity.
-The sparse linear algebra kernels, namely sparse matrix--vector multiplication (spmv) and sparse matrix--matrix multiplication (spmm), exhibit irregular memory access patterns. Furthermore, their performance bottlenecks vary depending on the input matrix, resulting in high complexity in both modeling and prediction.
-Among the applications comprising multiple kernels, CG, a preconditioned conjugate gradient solver, exhibits predominantly memory-bound behavior. Its modeling complexity arises primarily from its multi-kernel structure, which includes BLAS Level~1 operations and stencil computations.
-XSBench is a proxy application that implements a computational kernel from Monte Carlo neutron transport simulations. It involves binary searches and irregular, data-dependent memory access patterns.
-LULESH is a shock hydrodynamics application based on unstructured mesh computations and comprises numerous kernels with diverse computational characteristics.
-FMO is a quantum chemistry program that employs the fragment molecular orbital method to compute the electronic structure of molecules by partitioning them into smaller fragments. It has a highly complex computational structure involving hierarchical calls to auxiliary functions, deeply nested loops, symmetry-dependent branching, and atomic additions.
-The diversity of the underlying algorithms, irregular memory access patterns, and multi-kernel structures make these applications particularly challenging to model.
+\subsection{Workloads and Modeling Complexity}
+\label{sec:exp_workloads}
+We evaluate 22 GPU workloads comprising 43 kernels, including four applications: CG, XSBench, LULESH, and FMO. To assess robustness against application complexity, we qualitatively classify workloads into four levels of modeling complexity based on code structure, control flow, memory-access irregularity, function-call hierarchy, and the number of component kernels.
+
+BLAS Level~1 (axpy, dot, and copy) and deep learning primitives (softmax, gelu, and relu) are low complexity and exhibit relatively simple code structures and regular memory-access patterns.
+BLAS Level~2 (gemv, syr, and trmv), BLAS Level~3 (gemm, trmm, and symm), and structured-grid computations such as 1D, 2D, and 3D stencils and laplace (laplace is classified as a 2D stencil pattern) are moderate complexity and involve multidimensional memory accesses and more complex loop structures.
+Sparse linear algebra kernels (spmv and spmm) and CG are high complexity. Sparse kernels exhibit irregular memory-access patterns and input-dependent performance characteristics. CG, a preconditioned conjugate gradient solver, introduces additional modeling complexity through its multi-kernel structure, combining BLAS Level~1 operations and stencil computations.
+XSBench, LULESH, and FMO are very high complexity. XSBench involves binary searches and irregular, data-dependent memory accesses. LULESH is a shock hydrodynamics application based on unstructured mesh computations and comprises numerous kernels with diverse computational characteristics. FMO, a quantum chemistry application based on the fragment molecular orbital method, involves hierarchical function calls, deeply nested loops, symmetry-dependent branching, and atomic additions.
+
+% The dense linear algebra benchmarks span all three levels of the Basic Linear Algebra Subprograms (BLAS), including axpy, dot, and copy at Level~1, gemv, syr, and trmv at Level~2, and gemm, trmm, and symm at Level~3. These benchmarks exhibit regular, streaming memory access patterns over vector and matrix data structures. Both their code complexity and the required modeling effort range from low to moderate.
+% Deep learning primitives, including softmax, gelu, and relu, exhibit low complexity in terms of both code structure and modeling effort.
+% The one-, two-, and three-dimensional stencil benchmarks and the laplace benchmark represent computations arising from the discretization of partial differential equations on structured grids. These benchmarks exhibit regular memory access patterns with fixed strides and have moderate modeling complexity.
+% The sparse linear algebra kernels, namely sparse matrix--vector multiplication (spmv) and sparse matrix--matrix multiplication (spmm), exhibit irregular memory access patterns. Furthermore, their performance bottlenecks vary depending on the input matrix, resulting in high complexity in both modeling and prediction.
+% Among the applications comprising multiple kernels, CG, a preconditioned conjugate gradient solver, exhibits predominantly memory-bound behavior. Its modeling complexity arises primarily from its multi-kernel structure, which includes BLAS Level~1 operations and stencil computations.
+% XSBench is a proxy application that implements a computational kernel from Monte Carlo neutron transport simulations. It involves binary searches and irregular, data-dependent memory access patterns.
+% LULESH is a shock hydrodynamics application based on unstructured mesh computations and comprises numerous kernels with diverse computational characteristics.
+% FMO is a quantum chemistry program that employs the fragment molecular orbital method to compute the electronic structure of molecules by partitioning them into smaller fragments. It has a highly complex computational structure involving hierarchical calls to auxiliary functions, deeply nested loops, symmetry-dependent branching, and atomic additions.
+% The diversity of the underlying algorithms, irregular memory access patterns, and multi-kernel structures make these applications particularly challenging to model.
+
+\subsection{Measurement and Evaluation Protocol}
+\label{sec:exp_calibration}
+\label{sec:exp_protocol}
+% \subsection{Measurement and Calibration}
+% \label{sec:exp_calibration}
+
+\noindent\textbf{\textit{Power Measurement. }}
+Without a dedicated Hopper GPU sensor, we estimated GH200 GPU power by subtracting Grace CPU power from total package power. We sampled both via ACPI sysfs (power1\_average) every 50~ms. On the MI300A, we sampled socket power (current\_socket\_power from the AMD SMI function amdsmi\_get\_power\_info()) approximately every 50~ms during repeated kernel execution. Additional CPU power from resident host threads was less than 1~W.
+
+\noindent\textbf{\textit{Evaluation protocol.}}
+For each kernel, execution time and power were measured at 6--8 calibration problem sizes and three non-overlapping test problem sizes. Models were calibrated once per architecture and memory-access pattern using only the calibration measurements. Including evaluations across CUDA, HIP, and Julia on NVIDIA and AMD GPUs, both translation pipelines for Julia, GPT-OSS and four open-weight LLMs, and three frontier LLMs, the evaluation comprises 2,193 prediction configurations, excluding calibration configurations.
 
 
+% \subsection{Evaluation Protocol}
+% \label{sec:exp_protocol}
+% \noindent\textbf{\textit{Cross-language and cross-vendor evaluation.}}
+% We evaluate four language--architecture combinations: CUDA and Julia on the H100, and HIP and Julia on the MI300A. For Julia, we evaluate both the LLM-only and JLIR+LLM pipelines using identical source code across architectures, resulting in six prediction method--architecture combinations. Each kernel is evaluated at three distinct unseen problem sizes.
 
+% \noindent\textbf{\textit{Open-weight and frontier LLM evaluation.}}
+% To assess robustness to the choice of LLM, we evaluate four open-weight LLMs (GPT-OSS 120B, Qwen4 35B-A3B, Gemma4 31B-IT, and GLM-4.7-Flash) using both the LLM-only and JLIR+LLM pipelines on the same 22 Julia workloads on the H100, keeping the calibrated prediction models fixed. We also compare our framework with three frontier LLMs (GPT-6.2 Astra, Claude Opus 5.5, and Gemini 4 Neon) performing direct prediction of execution time, average GPU power, and energy consumption for the same Julia workloads.
 
+% \noindent\textbf{\textit{Overall evaluation scale.}}
+% Overall, the evaluation comprises 1,935 prediction configurations across 22 workloads (43 kernels), three programming languages, two GPU architectures, four open-weight LLMs, and three frontier LLMs, with three distinct unseen problem sizes per kernel. This includes 774 configurations for the main evaluation, 774 for additional open-weight LLMs, and 387 for frontier LLMs, excluding configurations used for model calibration.
 
-
-
-
-
-
-\textbf{\textit{Power Measurement: }}
-For the GH200, we used the ACPI power metering interface exposed through sysfs. Because the GH200 system used in our experiments lacked a dedicated sensor for directly measuring the power consumption of the Hopper GPU, we estimated GPU power by subtracting the power consumption of the Grace CPU from the total package power. We sampled the total package power and Grace CPU power at 50~ms intervals by reading the power1\_average attribute in the /sys/class/hwmon/hwmon1/device and /sys/class/hwmon/hwmon2/device directories, respectively.
-For the AMD Instinct MI300A, we measured power consumption using AMD SMI, a component of the ROCm software stack. Specifically, we obtained the socket power in watts from the current\_socket\_power field returned by the amdsmi\_get\_power\_info() function. Power measurements were sampled at approximately 50~ms intervals during repeated kernel execution. Our measurements confirmed that the additional CPU power consumption attributable to resident host threads was less than 1~W.
 
 
 
@@ -78,3 +100,5 @@ For the AMD Instinct MI300A, we measured power consumption using AMD SMI, a comp
 %     \label{fig:GH200-pwsensor}
 % \end{figure}
 
+% \noindent\textbf{\textit{Calibration and test configurations.}}
+% For each kernel, execution time and power were measured at 6--8 calibration problem sizes and three test problem sizes, with no overlap between them. The runtime calibration parameters underlying $\lambda_{\mathrm{pattern}}$ and the power-model coefficients were fitted using calibration measurements pooled within each memory-access-pattern group and reused across kernels in that group. The three test problem sizes were used exclusively for prediction evaluation.

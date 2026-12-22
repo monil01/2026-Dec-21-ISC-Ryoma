@@ -1,0 +1,48 @@
+\begin{figure}[tb]
+    \centering
+    \includegraphics[width=\linewidth]{figures/isc27/genaspen_energy_v16_for_isc.drawio.pdf}
+    \caption{Agentic energy prediction workflow. }
+    \label{fig:workflow}
+\end{figure}
+
+\section{Methodology}
+\label{ch:method}
+Existing ASPEN-based approaches, including GenASPEN~\cite{monil2026genaspen}, (i) focus on performance rather than energy prediction, (ii) require manual effort and expertise for power measurement and power model construction, (iii) have model generation accuracy that depends on application complexity, and (iv) have not been evaluated across heterogeneous GPUs using identical portable source code.
+We address these limitations with multi-pipeline application model generation, agent-driven power modeling, and energy prediction that integrates both. In addition to CUDA and HIP, we target Julia, whose single source code runs on both NVIDIA and AMD GPUs. Generating one application model from a common high-level representation separates application characteristics from architecture-specific performance and power characteristics, consistent with ASPEN's separation of application and machine models. This enables model reuse across architectures and evaluation of our compiler-assisted pipeline under common conditions.
+
+\subsection{Workflow}
+In the workflow shown in Fig.~\ref{fig:workflow}, GPT-OSS interprets the user's prompt and, via a LangGraph-based orchestrator, invokes four agents. The Transform agent converts the source code into an ASPEN application model, selecting, according to application complexity, either the LLM-only pipeline or the JLIR+LLM pipeline, which combines LLM-extracted information with the compiler intermediate representation (IR); generated models are cached for reuse. When no power model is available, the Measure agent collects power data offline, and the Train agent fits a regression model whose coefficients and intercept are embedded in the ASPEN machine model. The Prediction agent retrieves the machine model for the target hardware and invokes the required tools among six ASPEN prediction tools: FLOP, load, store, runtime, power, and energy. GPT-OSS thus serves both as the code translation engine and as the coordinator of the prediction workflow.
+
+\subsection{Code Translation with LLM and JLIR Multi-pipeline}
+In GenASPEN, the LLM performs the entire translation from source code. Although this requires no manual effort, it increases latency and token consumption, and for complex applications the LLM, relying only on the source code and application context, may generate inaccurate models or fail after consuming many tokens, requiring expert correction. To make model generation more deterministic while retaining the LLM's flexibility, we introduce an IR-based pipeline operating alongside LLM-based translation.
+
+We employ JLIR as the initial IR foundation. JLIR preserves the structured loops, arithmetic operations, and indexed memory accesses required for ASPEN modeling, avoiding their reconstruction from lower-level IRs such as LLVM IR. Compared with MLIR, it provides a Julia-native frontend, and its preservation of source-level variable names eases the matching of compiler-extracted program structures with LLM-derived memory-access descriptors. Its integration with JACC also facilitates future extension to multi-GPU environments.
+
+Translation proceeds in two stages. First, a JSON-formatted ASPEN IR describing kernel information, execution blocks, FLOPs, memory accesses, and function calls is generated; second, it is converted into the ASPEN application model through grammar-constrained synthesis. We use the GPT-OSS 120B reasoning model, guided by translation instruction files for both stages.
+In the LLM-only pipeline, the LLM performs both stages; for complex applications, statically extractable application context is supplied when necessary.
+In the JLIR+LLM pipeline, the LLM extracts only the memory-access pattern of each operation, while all other information is taken from JLIR, in which arithmetic operations, control flow, functions, loops, and memory accesses are represented explicitly. The merged ASPEN IR is then converted by the LLM as in the LLM-only pipeline. Julia-to-JLIR translation takes on the order of microseconds, and limiting the LLM's role reduces both latency and token consumption.
+
+\subsection{Agent-driven Power Modeling}
+Power modeling approaches include linear regression~\cite{pi2019study, nagasaka2010statistical}, tree-based models~\cite{braun2020simple, dutta2018gpu}, ANN/DNN~\cite{alnori2024agnostic, ali2023performance, song2013simplified, wu2015gpgpu}, and benchmark-driven unit-energy modeling~\cite{tran2026wattchmen, antepara2025benchmark}, all conventionally requiring manual measurement and training. In our framework, agents automate these steps while still allowing user intervention, such as specifying problem sizes and measurement points or performing additional tuning.
+
+The agent first performs preliminary runs to determine the largest feasible problem size from execution time and memory usage, then selects measurement points at convenient problem sizes such as powers of two, excluding sizes for which a single kernel execution takes five seconds or longer. Power is sampled at 50~ms intervals while the kernel is executed repeatedly for at least one second, with cooling periods between measurements until the GPU returns to its initial temperature. Average power is computed over the steady-state interval, excluding the idle periods before and after execution. If the trained model is insufficiently accurate, the measurement range or points are revised and the model is retrained, at the discretion of the agent or the user.
+
+We use ridge regression as a lightweight, easily trainable model. Its four features, namely FLOPs, loads, stores, and the number of warps (wavefronts on AMD GPUs), are obtained solely through static analysis with the ASPEN tools and application model, and were verified against theoretical counts derived from the source code. For each kernel, power and execution time were measured at 6--8 training problem sizes and three non-overlapping prediction problem sizes, and one model was trained per memory-access pattern group rather than per kernel. Features are normalized by the measured execution time, and the regularization parameter is selected by cross-validation on the training data. The coefficients and intercept, transformed back to the original feature scale, are embedded in the ASPEN machine model, so that inference runs natively in ASPEN without external machine learning libraries. This avoids model invocation overhead and additional GPU memory usage, which is important because the LLM agents share the same GPU with the prediction workflow.
+
+\subsection{Performance, Power, and Energy Models}
+The execution time associated with a memory-access pattern is expressed as
+\begin{equation}
+T_{\mathrm{pattern}} = (L+S)\cdot N\cdot\frac{\mathrm{sizeof}(\mathrm{data\_type})}{BW_a}\cdot\lambda_{\mathrm{pattern}}
+\end{equation}
+where $L$ and $S$ are the numbers of loads and stores per iteration, $N$ is the number of iterations, $\mathrm{sizeof}(\mathrm{data\_type})$ is the size of the accessed data type, and $BW_a$ is the memory bandwidth of architecture $a$. The calibration factor $\lambda_{\mathrm{pattern}}$ is 1 for regular accesses; for matrix-vector, matrix-matrix, stencil, sparse, and complex irregular accesses, it is a constant or a function of access characteristics for each architecture and memory-access pattern, fitted by linear regression against measured execution times at 6--8 points per kernel. Because each load/store is annotated with an access descriptor during translation, kernels mixing multiple memory-access patterns are handled term by term.
+
+The average GPU power is expressed as
+\begin{equation}
+P_{\mathrm{GPU}} = \beta_0+\sum_i\beta_i x_i
+\end{equation}
+where $x_i$ are rate-based features, i.e., the number of warps, FLOPs, global memory loads, and global memory stores per unit time, computed using the predicted execution time, and $\beta_0$ and $\beta_i$ are the intercept and coefficients fitted for each combination of architecture and memory-access pattern group and selected via the access descriptors. For complex memory-access patterns, aggregate features such as memory-access volume per warp and arithmetic intensity can be added.
+Energy consumption is then calculated as
+\begin{equation}
+E_{\mathrm{GPU}} = P_{\mathrm{GPU}}T_{\mathrm{exec}}
+\end{equation}
+where $T_{\mathrm{exec}}$ is the predicted execution time in seconds and $E_{\mathrm{GPU}}$ is the predicted energy consumption in joules. Thus, energy is not predicted directly but derived from rate-based power prediction. Because the rate-based features are normalized by the predicted execution time, it cancels algebraically in their contributions to $E_{\mathrm{GPU}}$, which reduce to terms determined by total event counts. Execution time prediction errors therefore affect only the intercept and any features not normalized by execution time.

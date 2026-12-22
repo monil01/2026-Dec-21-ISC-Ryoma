@@ -1,0 +1,23 @@
+\section{Introduction}
+\label{ch:intro}
+% 1st: Not only performance modeling, But also energy modeling is important.
+The growing heterogeneity of HPC programming models and hardware architectures has made automated performance modeling simultaneously more essential and more difficult to achieve. 
+At the same time, the power consumption of supercomputers and their associated operational costs have reached a critical level~\cite{IEA2024}. As energy consumption increasingly constrains achievable performance, automated modeling and prediction of both performance and energy consumption have become essential.
+
+Traditional frameworks such as COMPASS~\cite{lee2015compass} and ASPEN~\cite{spafford2012aspen, mapredict:2022:monil} address modeling issues through the modular decoupling of application, machine, and analytical models. However, automating model generation through compiler-based approaches often requires programming-model-specific implementations, limiting their flexibility and scalability across diverse programming environments. Large Language Models (LLMs) have emerged as a practical tool for automating code analysis in HPC~\cite{valero2025chathpc}, offering a potential path toward reducing this burden. However, direct performance prediction using LLMs still tends to produce coarse-grained and often inaccurate execution time estimates~\cite{chen2025reasoning}. While custom LLMs trained for performance and energy prediction~\cite{nguyen2024llmperf, wang2025omniwise, karimi2026epic, abdollahi2026unified} can improve accuracy, they require large amounts of profiling data and may require retraining for new architectures.
+
+LLM-based analytical model generation~\cite{monil2026genaspen}, offers an alternative by combining the flexibility of LLM-based code understanding with the predictive capabilities of analytical models. However, relying solely on LLMs for model generation makes its accuracy, robustness, and computational cost sensitive to application complexity, potentially requiring expert intervention for complex real-world applications.
+Furthermore, automating performance modeling alone is insufficient for automatic energy prediction. The construction and integration of architecture-specific power models typically involve substantial manual effort and domain expertise in power measurement, training data preparation, and model training, posing additional challenges to scalable energy modeling across heterogeneous hardware architectures.
+Agentic AI offers a promising approach to addressing these challenges by effectively combining the distinct strengths of different modeling techniques and autonomously managing decision-making and execution throughout the modeling process.
+
+We hypothesize that \textbf{the agentic orchestration of complementary AI-based and deterministic modeling techniques can enable accurate, robust, and efficient automatic energy modeling and prediction across heterogeneous software and hardware environments.}
+To validate this hypothesis, we develop an agentic AI framework for automatic energy modeling and prediction that integrates LLM-based code understanding, compiler-level program analysis, analytical performance modeling, and empirical power modeling. 
+Given a user query specifying prediction objectives and execution conditions, the framework transforms the target application into an abstract performance model through a multi-pipeline approach that leverages LLMs and compiler-level intermediate representations (IRs). The framework also supports autonomous construction of architecture-specific power models through GPU power measurement and model training. 
+By orchestrating these modeling capabilities, the framework enables energy prediction prior to application execution. We evaluate the framework on NVIDIA and AMD GPU architectures using CUDA, HIP, and Julia applications with varying memory access patterns and complexity, including real-world multi-kernel applications.
+
+The major contributions of this work are as follows:
+\begin{itemize}
+    \item A multi-pipeline approach combining flexible LLM-based code understanding with deterministic compiler-level analysis compliementary for robust and cost-efficient model generation.
+    \item An agent-driven workflow automating GPU power measurement, training data preparation, and architecture-specific power model training with reduced human intervention.
+    \item Autonomous integration of analytical performance and empirical power models for accurate pre-execution energy prediction across diverse programming languages and heterogeneous GPU architectures without profiling the target workload at prediction time.
+\end{itemize}

@@ -24,6 +24,7 @@
 
 \usepackage{hyperref}
 
+\usepackage{cite}
 
 \definecolor{color1}{RGB}{0,128,128}    % teal
 \definecolor{color2}{RGB}{153,0,51}
@@ -70,8 +71,13 @@
 \newcommand{\jv}[1]{\Comment{\textbf{JV:} #1}}
 \newcommand{\jvi}[1]{\textcolor{red}{JV: #1}}
 
-
 \usepackage{circledsteps}
 \pgfkeys{/csteps/inner color=black}
 \pgfkeys{/csteps/outer color=black}
 \pgfkeys{/csteps/fill color=white}
+
+% For clear reference table.
+\usepackage[table]{xcolor}
+\usepackage{amssymb}
+\newcommand{\cmark}{\cellcolor{green!12}\textcolor{green!50!black}{\ensuremath{\checkmark}}}
+\newcommand{\xmark}{\textcolor{gray}{\ensuremath{\times}}}
